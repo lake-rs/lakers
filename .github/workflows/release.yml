@@ -12,12 +12,9 @@ jobs:
     needs: rust
     uses: ./.github/workflows/lakers-c.yml
 
-  verification:
-    uses: ./.github/workflows/verification.yml
-
   release:
     runs-on: ubuntu-24.04
-    needs: [rust, lakers-c, verification]
+    needs: [rust, lakers-c]
     if: >-
       github.event_name == 'push' &&
       startsWith(github.event.ref, 'refs/tags')
@@ -25,11 +22,6 @@ jobs:
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
-      - name: Download artifacts
-        uses: actions/download-artifact@v4.1.7
-        with:
-          name: fstar-code
-          path: ./release-artifacts
       - name: Download artifacts
         uses: actions/download-artifact@v4.1.7
         with:
