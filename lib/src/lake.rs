@@ -15,8 +15,8 @@ use lakers_shared::{
     ProcessingM3MethodSpecifics, ResponderStart, WaitM2, WaitM3, WaitM3MethodSpecifics, WaitM4,
     AES_CCM_TAG_LEN, CBOR_BYTE_STRING, CBOR_MAJOR_ARRAY, CBOR_MAJOR_BYTE_STRING,
     CBOR_MAJOR_TEXT_STRING, CBOR_UINT_1BYTE, LAKE_SUPPORTED_SUITES, MAC_LENGTH_2, MAC_LENGTH_3,
-    MAC_LENGTH_SIG, MAX_BUFFER_LEN, MAX_EAD_LEN, MAX_MESSAGE_SIZE_LEN, MAX_SUITES_LEN,
-    P256_ELEM_LEN, SHA256_DIGEST_LEN,
+    MAC_LENGTH_SIG, MAX_BUFFER_LEN, MAX_EAD_LEN, MAX_KDF_CONTEXT_LEN, MAX_MESSAGE_SIZE_LEN,
+    MAX_SUITES_LEN, P256_ELEM_LEN, SHA256_DIGEST_LEN,
 };
 mod psk;
 mod stat;
@@ -747,6 +747,50 @@ fn encode_enc_structure(external_aad: &[u8]) -> Result<LakeBuffer<MAX_BUFFER_LEN
         .map_err(|_| LAKEError::EncodingError)?;
 
     Ok(enc_structure)
+}
+
+const SIGNATURE1: &[u8] = b"Signature1";
+const MAX_SIG_STRUCTURE_LEN: usize =
+    1 + (1 + SIGNATURE1.len()) + 3 + 3 + MAX_KDF_CONTEXT_LEN + (2 + MAC_LENGTH_SIG);
+
+#[allow(dead_code, reason = "will be used by method 0 (SigSig)")]
+fn encode_sig_structure(
+    id_cred: &[u8],
+    th: &BytesHashLen,
+    cred: &[u8],
+    ead: &EadItems,
+    mac: &[u8],
+) -> Result<LakeBuffer<MAX_SIG_STRUCTURE_LEN>, LAKEError> {
+    let mut sig_structure = LakeBuffer::<MAX_SIG_STRUCTURE_LEN>::new();
+
+    sig_structure
+        .push(CBOR_MAJOR_ARRAY | 4)
+        .map_err(|_| LAKEError::EncodingError)?;
+
+    sig_structure
+        .push(CBOR_MAJOR_TEXT_STRING | SIGNATURE1.len() as u8)
+        .map_err(|_| LAKEError::EncodingError)?;
+    sig_structure
+        .extend_from_slice(SIGNATURE1)
+        .map_err(|_| LAKEError::EncodingError)?;
+
+    encode_bstr_header(&mut sig_structure, id_cred.len())?;
+    sig_structure
+        .extend_from_slice(id_cred)
+        .map_err(|_| LAKEError::EncodingError)?;
+
+    let external_aad = encode_kdf_context(None, &[], th, cred, ead)?;
+    encode_bstr_header(&mut sig_structure, external_aad.len())?;
+    sig_structure
+        .extend_from_slice(external_aad.as_slice())
+        .map_err(|_| LAKEError::EncodingError)?;
+
+    encode_bstr_header(&mut sig_structure, mac.len())?;
+    sig_structure
+        .extend_from_slice(mac)
+        .map_err(|_| LAKEError::EncodingError)?;
+
+    Ok(sig_structure)
 }
 
 fn encode_bstr_header<const N: usize>(
@@ -2316,5 +2360,29 @@ mod tests {
         );
 
         assert_eq!(oscore_master_salt_buf, &OSCORE_MASTER_SALT_TV[..]);
+    }
+
+    #[test]
+    fn test_encode_sig_structure_fits_max_context() {
+        let cred = [0xaa; MAX_KDF_CONTEXT_LEN - ID_CRED_I_TV.len() - 2 - SHA256_DIGEST_LEN];
+        let context =
+            encode_kdf_context(None, &ID_CRED_I_TV, &TH_3_TV, &cred, &EadItems::new()).unwrap();
+        assert_eq!(context.len(), MAX_KDF_CONTEXT_LEN);
+
+        let mac = [0xbb; MAC_LENGTH_SIG];
+        let sig_structure =
+            encode_sig_structure(&ID_CRED_I_TV, &TH_3_TV, &cred, &EadItems::new(), &mac).unwrap();
+        assert!(sig_structure.as_slice().ends_with(&mac));
+    }
+
+    #[test]
+    fn test_encode_sig_structure_context_too_long() {
+        let cred = [0xaa; MAX_KDF_CONTEXT_LEN];
+        let mac = [0xbb; MAC_LENGTH_SIG];
+        assert_eq!(
+            encode_sig_structure(&ID_CRED_I_TV, &TH_3_TV, &cred, &EadItems::new(), &mac)
+                .unwrap_err(),
+            LAKEError::EncodingError
+        );
     }
 }
