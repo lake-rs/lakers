@@ -954,24 +954,36 @@ fn encode_kdf_context(
     th: &BytesHashLen,
     cred: &[u8],
     ead: &EadItems,
-) -> BufferContext {
+) -> Result<BufferContext, LAKEError> {
     // encode context in line
     // assumes ID_CRED_R and CRED_R are already CBOR-encoded (and also EAD)
     let mut output = BufferContext::new();
 
     if let Some(c_r) = c_r {
-        output.extend_from_slice(c_r.as_cbor()).unwrap();
+        output
+            .extend_from_slice(c_r.as_cbor())
+            .map_err(|_| LAKEError::EncodingError)?;
     }
-    output.extend_from_slice(&id_cred).unwrap();
-    output.push(CBOR_BYTE_STRING).unwrap();
-    output.push(SHA256_DIGEST_LEN as u8).unwrap();
-    output.extend_from_slice(th).unwrap();
-    output.extend_from_slice(cred).unwrap();
+    output
+        .extend_from_slice(id_cred)
+        .map_err(|_| LAKEError::EncodingError)?;
+    output
+        .push(CBOR_BYTE_STRING)
+        .map_err(|_| LAKEError::EncodingError)?;
+    output
+        .push(SHA256_DIGEST_LEN as u8)
+        .map_err(|_| LAKEError::EncodingError)?;
+    output
+        .extend_from_slice(th)
+        .map_err(|_| LAKEError::EncodingError)?;
+    output
+        .extend_from_slice(cred)
+        .map_err(|_| LAKEError::EncodingError)?;
 
     // NOTE: this re-encoding could be avoided by passing just a reference to ead in the decrypted plaintext
-    ead.encode(&mut output).unwrap();
+    ead.encode(&mut output)?;
 
-    output
+    Ok(output)
 }
 
 fn compute_mac_3<const N: usize>(
@@ -981,7 +993,7 @@ fn compute_mac_3<const N: usize>(
     id_cred_i: &[u8],
     cred_i: &[u8],
     ead_3: &EadItems,
-) -> [u8; N] {
+) -> Result<[u8; N], LAKEError> {
     const /* BUT NOT FOR HAX */ {
         assert!(
             N == MAC_LENGTH_3 || N == MAC_LENGTH_SIG,
@@ -989,15 +1001,15 @@ fn compute_mac_3<const N: usize>(
         )
     };
     // MAC_3 = LAKE-KDF( PRK_4e3m, 6, context_3, mac_length_3 )
-    let context = encode_kdf_context(None, id_cred_i, th_3, cred_i, ead_3);
+    let context = encode_kdf_context(None, id_cred_i, th_3, cred_i, ead_3)?;
 
     // compute mac_3
-    lake_kdf_owned(
+    Ok(lake_kdf_owned(
         crypto,
         prk_4e3m,
         6u8, // registered label for "MAC_3"
         context.as_slice(),
-    )
+    ))
 }
 
 fn compute_mac_2<const N: usize>(
@@ -1008,7 +1020,7 @@ fn compute_mac_2<const N: usize>(
     cred_r: &[u8],
     th_2: &BytesHashLen,
     ead_2: &EadItems,
-) -> [u8; N] {
+) -> Result<[u8; N], LAKEError> {
     const /* BUT NOT FOR HAX */ {
         assert!(
             N == MAC_LENGTH_2 || N == MAC_LENGTH_SIG,
@@ -1016,10 +1028,10 @@ fn compute_mac_2<const N: usize>(
         )
     };
     // compute MAC_2
-    let context = encode_kdf_context(Some(c_r), id_cred_r, th_2, cred_r, ead_2);
+    let context = encode_kdf_context(Some(c_r), id_cred_r, th_2, cred_r, ead_2)?;
 
     // MAC_2 = LAKE-KDF( PRK_3e2m, 2, context_2, mac_length_2 )
-    lake_kdf_owned(crypto, prk_3e2m, 2_u8, context.as_slice())
+    Ok(lake_kdf_owned(crypto, prk_3e2m, 2_u8, context.as_slice()))
 }
 
 fn encode_plaintext_2(
@@ -1180,7 +1192,7 @@ mod tests {
     use lakers_crypto::default_crypto;
     use lakers_shared::{
         decode_plaintext_2, decode_plaintext_3, parse_eads, parse_message_3, parse_suites_i,
-        BytesMac2, BytesMac3, CBORDecoder, EADItem,
+        BytesMac2, BytesMac3, CBORDecoder, EADItem, MAX_KDF_CONTEXT_LEN,
     };
     // test vectors (TV)
 
@@ -1843,7 +1855,8 @@ mod tests {
             &ID_CRED_I_TV,
             &CRED_I_TV,
             &EadItems::new(),
-        );
+        )
+        .unwrap();
         assert_eq!(mac_3, MAC_3_TV);
     }
 
@@ -1857,9 +1870,44 @@ mod tests {
             &CRED_R_TV,
             &TH_2_TV,
             &EadItems::new(),
-        );
+        )
+        .unwrap();
 
         assert_eq!(rcvd_mac_2, MAC_2_TV);
+    }
+
+    #[test]
+    fn test_kdf_context_too_long() {
+        let cred = [0xaa; MAX_KDF_CONTEXT_LEN];
+        assert_eq!(
+            encode_kdf_context(None, &ID_CRED_I_TV, &TH_3_TV, &cred, &EadItems::new()).unwrap_err(),
+            LAKEError::EncodingError
+        );
+        assert_eq!(
+            compute_mac_2::<MAC_LENGTH_2>(
+                &mut default_crypto(),
+                &PRK_3E2M_TV,
+                C_R_TV,
+                &ID_CRED_R_TV,
+                &cred,
+                &TH_2_TV,
+                &EadItems::new(),
+            )
+            .unwrap_err(),
+            LAKEError::EncodingError
+        );
+        assert_eq!(
+            compute_mac_3::<MAC_LENGTH_3>(
+                &mut default_crypto(),
+                &PRK_4E3M_TV,
+                &TH_3_TV,
+                &ID_CRED_I_TV,
+                &cred,
+                &EadItems::new(),
+            )
+            .unwrap_err(),
+            LAKEError::EncodingError
+        );
     }
 
     #[test]
