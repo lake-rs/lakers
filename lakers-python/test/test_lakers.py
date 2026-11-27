@@ -47,9 +47,9 @@ def test_ccs_consruction():
     _ = LakeResponder(CRED_R, R)
     _ = LakeResponder(cred_r_manual, R)
 
-def _test_handshake(cred_r_transfer, cred_i_transfer):
-    initiator = LakeInitiator()
-    responder = LakeResponder(CRED_R, R)
+def _test_handshake(cred_r_transfer, cred_i_transfer, method="statstat"):
+    initiator = LakeInitiator(method)
+    responder = LakeResponder(CRED_R, R, method)
 
     # initiator
     message_1 = initiator.prepare_message_1(c_i=None)
@@ -163,3 +163,47 @@ def test_logging():
 @pytest.mark.parametrize("cred_i_transfer", [CredentialTransfer.ByReference, CredentialTransfer.ByValue])
 def test_handshake_credential_transfer_by(cred_r_transfer, cred_i_transfer):
     _test_handshake(cred_r_transfer, cred_i_transfer)
+
+@pytest.mark.parametrize("cred_r_transfer", [CredentialTransfer.ByReference, CredentialTransfer.ByValue])
+@pytest.mark.parametrize("cred_i_transfer", [CredentialTransfer.ByReference, CredentialTransfer.ByValue])
+def test_handshake_sigsig_credential_transfer_by(cred_r_transfer, cred_i_transfer):
+    _test_handshake(cred_r_transfer, cred_i_transfer, "sigsig")
+
+def test_unknown_method_is_rejected():
+    with pytest.raises(ValueError) as err:
+        _ = LakeInitiator("sig")
+    assert str(err.value) == "Unsupported method, expected 'sigsig', 'statstat' or 'psk'"
+    with pytest.raises(ValueError) as err:
+        _ = LakeResponder(CRED_R, R, "sig")
+    assert str(err.value) == "Unsupported method, expected 'sigsig', 'statstat' or 'psk'"
+
+def test_sigsig_responder_rejects_invalid_r():
+    with pytest.raises(ValueError) as err:
+        _ = LakeResponder(CRED_R, bytes(32), "sigsig")
+    assert str(err.value) == "Failed to ingest CRED_R (LAKEError::SigningFailed)"
+
+def test_sigsig_responder_rejects_statstat_initiator():
+    initiator = LakeInitiator("statstat")
+    responder = LakeResponder(CRED_R, R, "sigsig")
+
+    message_1 = initiator.prepare_message_1(c_i=None)
+    _c_i, _ead_1 = responder.process_message_1(message_1)
+    with pytest.raises(ValueError) as err:
+        responder.prepare_message_2(CredentialTransfer.ByReference, None, [])
+    assert str(err.value) == "LAKEError::MissingIdentity"
+
+def test_sigsig_initiator_requires_i():
+    initiator = LakeInitiator("sigsig")
+    responder = LakeResponder(CRED_R, R, "sigsig")
+
+    message_1 = initiator.prepare_message_1(c_i=None)
+    _c_i, _ead_1 = responder.process_message_1(message_1)
+    message_2 = responder.prepare_message_2(CredentialTransfer.ByReference, None, [])
+
+    _c_r, id_cred_r, _ead_2 = initiator.parse_message_2(message_2)
+    valid_cred_r = lakers.credential_check_or_fetch(id_cred_r, CRED_R)
+
+    with pytest.raises(ValueError) as err:
+        initiator.verify_message_2(None, CRED_I, valid_cred_r)
+    assert str(err.value) == "SigSig requires initiator private key I"
+
