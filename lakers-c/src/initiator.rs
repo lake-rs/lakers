@@ -330,7 +330,6 @@ mod tests {
 
     fn make_ffi_initiator() -> LakeInitiator {
         LakeInitiator {
-            method: LAKEMethod::StatStat,
             start: InitiatorStart {
                 suites_i: Default::default(),
                 method: LAKEMethod::StatStat,
@@ -407,14 +406,13 @@ mod tests {
 
     #[test]
     // initiator_new_stores_requested_method creates an FFI initiator struct,
-    // calls initiator_new, and checks that both initiator.method and
-    // initiator.start.method were set to the requested method.
+    // calls initiator_new, and checks that initiator.start.method was set to
+    // the requested method.
     fn initiator_new_stores_requested_method() {
         let mut initiator = make_ffi_initiator();
         unsafe {
             assert_eq!(initiator_new(&mut initiator, LAKEMethod::PSK), 0);
         }
-        assert!(matches!(initiator.method, LAKEMethod::PSK));
         assert!(matches!(initiator.start.method, LAKEMethod::PSK));
     }
 
