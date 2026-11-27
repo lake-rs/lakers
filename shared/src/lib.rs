@@ -387,6 +387,7 @@ impl ConnId {
 #[repr(C)]
 #[non_exhaustive]
 pub enum LAKEMethod {
+    SigSig = 0,
     StatStat = 3,
     PSK = 4,
 }
@@ -396,6 +397,7 @@ impl TryFrom<u8> for LAKEMethod {
 
     fn try_from(value: u8) -> Result<Self, Self::Error> {
         match value {
+            0 => Ok(LAKEMethod::SigSig),
             3 => Ok(LAKEMethod::StatStat),
             4 => Ok(LAKEMethod::PSK),
             _ => Err(LAKEError::UnsupportedMethod),
@@ -554,6 +556,7 @@ pub struct WaitM2 {
 #[derive(Debug)]
 pub enum WaitM3MethodSpecifics {
     StatStat {},
+    SigSig {},
     Psk { cred_r: Credential },
 }
 #[derive(Debug)]
@@ -565,19 +568,54 @@ pub struct WaitM3 {
 }
 
 /// Method-specific details required to prepare LAKE message_2.
-#[derive(Copy, Clone, Debug)]
-pub enum PrepareMessage2Details<'a> {
+pub enum PrepareMessage2Details<'a, K> {
     StatStat {
         r: &'a BytesP256ElemLen,
+        cred_transfer: CredentialTransfer,
+    },
+    SigSig {
+        r: &'a K,
         cred_transfer: CredentialTransfer,
     },
     Psk,
 }
 
+impl<K> Clone for PrepareMessage2Details<'_, K> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<K> Copy for PrepareMessage2Details<'_, K> {}
+
+#[cfg(not(hax))]
+impl<K> core::fmt::Debug for PrepareMessage2Details<'_, K> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::StatStat { cred_transfer, .. } => f
+                .debug_struct("StatStat")
+                .field("cred_transfer", cred_transfer)
+                .finish_non_exhaustive(),
+            Self::SigSig { cred_transfer, .. } => f
+                .debug_struct("SigSig")
+                .field("cred_transfer", cred_transfer)
+                .finish_non_exhaustive(),
+            Self::Psk => f.write_str("Psk"),
+        }
+    }
+}
+
 #[derive(Debug)]
 #[repr(C)]
 pub enum ProcessingM2MethodSpecifics {
-    StatStat { mac_2: BytesMac2, id_cred_r: IdCred },
+    StatStat {
+        mac_2: BytesMac2,
+        id_cred_r: IdCred,
+    },
+    SigSig {
+        signature_2: BufferSignature,
+        id_cred_r: IdCred,
+    },
     Psk {},
 }
 #[derive(Debug)]
@@ -596,6 +634,7 @@ pub struct ProcessingM2 {
 #[derive(Debug)]
 pub enum ParsedMessage2Details {
     StatStat { id_cred_r: IdCred },
+    SigSig { id_cred_r: IdCred },
     Psk {},
 }
 
@@ -603,6 +642,7 @@ pub enum ParsedMessage2Details {
 #[repr(C)]
 pub enum ProcessedM2MethodSpecifics {
     StatStat {},
+    SigSig {},
     Psk { cred_r: Credential },
 }
 
@@ -618,6 +658,10 @@ pub struct ProcessedM2 {
 pub enum ProcessingM3MethodSpecifics {
     StatStat {
         mac_3: BytesMac3,
+        id_cred_i: IdCred,
+    },
+    SigSig {
+        signature_3: BufferSignature,
         id_cred_i: IdCred,
     },
     Psk {
