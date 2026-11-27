@@ -42,7 +42,7 @@ pub(crate) fn r_prepare_message_2_stat(
         cred_r.bytes.as_slice(),
         &th_2,
         ead_2,
-    );
+    )?;
 
     // compute ciphertext_2
     let plaintext_2 = encode_plaintext_2(
@@ -115,7 +115,7 @@ pub(crate) fn r_verify_message_3_stat(
         id_cred_i.as_full_value(),
         valid_cred_i.bytes.as_slice(),
         &state.ead_3,
-    );
+    )?;
 
     // verify mac_3
     if mac_3 == expected_mac_3 {
@@ -181,7 +181,7 @@ pub(crate) fn i_verify_message_2_stat(
         valid_cred_r.bytes.as_slice(),
         &state.th_2,
         &state.ead_2,
-    );
+    )?;
 
     if mac_2 == expected_mac_2 {
         // step is actually from processing of message_3
@@ -225,7 +225,7 @@ pub(crate) fn i_prepare_message_3_stat(
         id_cred_i.as_full_value(),
         cred_i.bytes.as_slice(),
         ead_3,
-    );
+    )?;
 
     let plaintext_3 =
         encode_plaintext_3(Some((id_cred_i.as_encoded_value(), &mac_3.into())), &ead_3)?;
