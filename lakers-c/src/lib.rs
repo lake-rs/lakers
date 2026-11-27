@@ -96,6 +96,7 @@ impl EadItemsC {
 pub enum ProcessingM2MethodSpecificsKindC {
     Pm2StatStat,
     Pm2Psk,
+    Pm2SigSig,
 }
 
 #[repr(C)]
@@ -108,9 +109,16 @@ pub struct ProcessingM2StatStatC {
 pub struct ProcessingM2PskC {}
 
 #[repr(C)]
+pub struct ProcessingM2SigSigC {
+    pub signature_2: BufferSignature,
+    pub id_cred_r: IdCred,
+}
+
+#[repr(C)]
 pub union ProcessingM2MethodSpecificsDataC {
     pub statstat: core::mem::ManuallyDrop<ProcessingM2StatStatC>,
     pub psk: core::mem::ManuallyDrop<ProcessingM2PskC>,
+    pub sigsig: core::mem::ManuallyDrop<ProcessingM2SigSigC>,
 }
 
 #[repr(C)]
@@ -168,6 +176,16 @@ impl ProcessingM2C {
                 }
             }
             ProcessingM2MethodSpecificsKindC::Pm2Psk => ProcessingM2MethodSpecifics::Psk {},
+            ProcessingM2MethodSpecificsKindC::Pm2SigSig => {
+                // SAFETY: Accessing a union field is unsafe. We just matched on
+                // `self.method_specifics.kind == ProcessingM2MethodSpecificsKindC::Pm2SigSig`,
+                // so `data.sigsig` is the active variant.
+                let sig = unsafe { &self.method_specifics.data.sigsig };
+                ProcessingM2MethodSpecifics::SigSig {
+                    signature_2: sig.signature_2.clone(),
+                    id_cred_r: sig.id_cred_r.clone(),
+                }
+            }
         };
 
         ProcessingM2 {
@@ -184,10 +202,7 @@ impl ProcessingM2C {
     }
 
     /// note that it is a shallow copy (ead_2 is handled separately by the caller)
-    pub unsafe fn copy_into_c(
-        processing_m2: ProcessingM2,
-        processing_m2_c: *mut ProcessingM2C,
-    ) -> Result<(), LAKEError> {
+    pub unsafe fn copy_into_c(processing_m2: ProcessingM2, processing_m2_c: *mut ProcessingM2C) {
         if processing_m2_c.is_null() {
             panic!("processing_m2_c is null");
         }
@@ -221,9 +236,21 @@ impl ProcessingM2C {
                     },
                 };
             }
-            ProcessingM2MethodSpecifics::SigSig { .. } => return Err(LAKEError::UnsupportedMethod),
+            ProcessingM2MethodSpecifics::SigSig {
+                signature_2,
+                id_cred_r,
+            } => {
+                (*processing_m2_c).method_specifics = ProcessingM2MethodSpecificsC {
+                    kind: ProcessingM2MethodSpecificsKindC::Pm2SigSig,
+                    data: ProcessingM2MethodSpecificsDataC {
+                        sigsig: core::mem::ManuallyDrop::new(ProcessingM2SigSigC {
+                            signature_2,
+                            id_cred_r,
+                        }),
+                    },
+                };
+            }
         }
-        Ok(())
     }
 }
 
@@ -261,6 +288,7 @@ impl CredentialC {
 pub enum ProcessedM2MethodSpecificsKindC {
     Prm2StatStat,
     Prm2Psk,
+    Prm2SigSig,
 }
 #[repr(C)]
 pub struct ProcessedM2StatStatC {}
@@ -271,9 +299,13 @@ pub struct ProcessedM2PskC {
 }
 
 #[repr(C)]
+pub struct ProcessedM2SigSigC {}
+
+#[repr(C)]
 pub union ProcessedM2MethodSpecificsDataC {
     pub statstat: core::mem::ManuallyDrop<ProcessedM2StatStatC>,
     pub psk: core::mem::ManuallyDrop<ProcessedM2PskC>,
+    pub sigsig: core::mem::ManuallyDrop<ProcessedM2SigSigC>,
 }
 
 #[repr(C)]
@@ -307,7 +339,10 @@ impl Default for ProcessedM2C {
 }
 
 impl ProcessedM2C {
-    pub fn to_rust(&self) -> ProcessedM2<lakers_crypto::Crypto> {
+    pub fn to_rust(
+        &self,
+        i: Option<lakers::crypto::SignSecretKeyOf<lakers_crypto::Crypto>>,
+    ) -> Result<ProcessedM2<lakers_crypto::Crypto>, LAKEError> {
         let method_specifics = match self.method_specifics.kind {
             ProcessedM2MethodSpecificsKindC::Prm2StatStat => {
                 ProcessedM2MethodSpecifics::StatStat {}
@@ -321,20 +356,23 @@ impl ProcessedM2C {
                     cred_r: psk.cred_r.to_rust(),
                 }
             }
+            ProcessedM2MethodSpecificsKindC::Prm2SigSig => ProcessedM2MethodSpecifics::SigSig {
+                i: i.ok_or(LAKEError::MissingIdentity)?,
+            },
         };
 
-        ProcessedM2 {
+        Ok(ProcessedM2 {
             method_specifics,
             prk_3e2m: self.prk_3e2m,
             prk_4e3m: self.prk_4e3m,
             th_3: self.th_3,
-        }
+        })
     }
 
     pub unsafe fn copy_into_c<C: lakers::crypto::Cal>(
         processed_m2: ProcessedM2<C>,
         processed_m2_c: *mut ProcessedM2C,
-    ) -> Result<(), LAKEError> {
+    ) {
         if processed_m2_c.is_null() {
             panic!("processed_m2_c is null");
         }
@@ -363,9 +401,15 @@ impl ProcessedM2C {
                     },
                 };
             }
-            ProcessedM2MethodSpecifics::SigSig { .. } => return Err(LAKEError::UnsupportedMethod),
+            ProcessedM2MethodSpecifics::SigSig { .. } => {
+                (*processed_m2_c).method_specifics = ProcessedM2MethodSpecificsC {
+                    kind: ProcessedM2MethodSpecificsKindC::Prm2SigSig,
+                    data: ProcessedM2MethodSpecificsDataC {
+                        sigsig: core::mem::ManuallyDrop::new(ProcessedM2SigSigC {}),
+                    },
+                };
+            }
         }
-        Ok(())
     }
 }
 
