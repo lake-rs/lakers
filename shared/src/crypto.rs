@@ -1,24 +1,29 @@
 //! Cryptographic operations of LAKE, performed through a [`Cal`]
 
+pub use embedded_cal::accessor::SignSecretKeyOf;
 use embedded_cal::accessor::{
     AeadAlgorithmOf, DhAlgorithmOf, DhSecretKeyOf, HashAlgorithmOf, HashProviderOf, HashStateOf,
-    HmacAlgorithmOf,
+    HmacAlgorithmOf, SignAlgorithmOf, SignProviderOf,
 };
 pub use embedded_cal::Cal;
 use embedded_cal::{
     AeadAlgorithm, AeadProvider, DhAlgorithm, DhProvider, HashAlgorithm, HashProvider,
-    HkdfProvider, HmacAlgorithm,
+    HkdfProvider, HmacAlgorithm, SignAlgorithm, SignProvider,
 };
 pub use rand_core::TryCryptoRng;
 
 use crate::{
     BytesCcmIvLen, BytesCcmKeyLen, BytesHashLen, BytesP256ElemLen, LAKEError, LAKESuite,
-    LakeBuffer, AES_CCM_TAG_LEN, MAX_SUITES_LEN,
+    LakeBuffer, AES_CCM_TAG_LEN, MAX_SUITES_LEN, P256_ELEM_LEN,
 };
 
 /// P-256 identifier from the IANA COSE Elliptic Curves registry
 /// <https://www.iana.org/assignments/cose/cose.xhtml#elliptic-curves>
 const COSE_CRV_P256: i128 = 1;
+
+/// ES256 identifier from the IANA COSE Algorithms registry
+/// <https://www.iana.org/assignments/cose/cose.xhtml#algorithms>
+const COSE_ALG_ES256: i128 = -7;
 
 /// Returns the SUITES_I array, or an error if selected_suite is not supported.
 ///
@@ -220,6 +225,105 @@ pub fn p256_generate_key_pair<C: Cal>(crypto: &mut C) -> (BytesP256ElemLen, Byte
     (private_key, public_key)
 }
 
+fn signature_algorithm<C: Cal>(suite: LAKESuite) -> Result<SignAlgorithmOf<C>, LAKEError> {
+    let cose_alg = match suite {
+        LAKESuite::CipherSuite2 => COSE_ALG_ES256,
+    };
+    SignAlgorithmOf::<C>::from_cose_number(cose_alg).ok_or(LAKEError::UnsupportedCipherSuite)
+}
+
+/// Imports a private key for the signature algorithm of `suite`, for signing with [`sign`].
+///
+/// Returns [`LAKEError::UnsupportedCipherSuite`] if the [`Cal`] does not implement that
+/// algorithm, and [`LAKEError::SigningFailed`] if `private_key` is not a valid key for it.
+#[hax_lib::opaque]
+pub fn import_signing_key<C: Cal>(
+    crypto: &mut C,
+    suite: LAKESuite,
+    private_key: &[u8],
+) -> Result<SignSecretKeyOf<C>, LAKEError> {
+    let alg = signature_algorithm::<C>(suite)?;
+    let key = crypto
+        .sign()
+        .import_secretkey_bytes(alg, private_key)
+        .map_err(|_| LAKEError::SigningFailed)?;
+    Ok(key.into())
+}
+
+/// Signs `message` with the algorithm that `private_key` was imported for.
+///
+/// Returns [`LAKEError::SigningFailed`] if the signature does not fit `N` bytes.
+#[hax_lib::opaque]
+pub fn sign<C: Cal, const N: usize>(
+    crypto: &mut C,
+    private_key: &SignSecretKeyOf<C>,
+    message: &[u8],
+) -> Result<LakeBuffer<N>, LAKEError> {
+    let sign = crypto.sign();
+    let signature = sign.sign(private_key, message);
+    let signature_bytes =
+        LakeBuffer::<N>::new_from_slice(sign.export_signature_bytes(&signature).as_ref())
+            .map_err(|_| LAKEError::SigningFailed);
+    signature_bytes
+}
+
+/// Verifies `signature` over `message` with the signature algorithm of `suite`.
+///
+/// `public_key` is the key as a credential holds it: for the EC2 keys of ES256 that is the x
+/// coordinate only, so the signature is accepted if it verifies for either of the two points with
+/// that x coordinate.
+///
+/// Returns [`LAKEError::UnsupportedCipherSuite`] if the [`Cal`] does not implement that
+/// algorithm, and [`LAKEError::SignatureVerificationFailed`] if the signature does not verify, or
+/// if the signature or the public key are not well formed.
+#[hax_lib::opaque]
+pub fn verify_signature<C: Cal>(
+    crypto: &mut C,
+    suite: LAKESuite,
+    public_key: &[u8],
+    message: &[u8],
+    signature: &[u8],
+) -> Result<(), LAKEError> {
+    let alg = signature_algorithm::<C>(suite)?;
+    match suite {
+        LAKESuite::CipherSuite2 => verify_ec2_x_only::<C, { P256_ELEM_LEN + 1 }>(
+            crypto.sign(),
+            alg,
+            public_key,
+            message,
+            signature,
+        ),
+    }
+}
+
+#[hax_lib::opaque]
+fn verify_ec2_x_only<C: Cal, const COMPRESSED_LEN: usize>(
+    sign: &mut SignProviderOf<C>,
+    alg: SignAlgorithmOf<C>,
+    x: &[u8],
+    message: &[u8],
+    signature: &[u8],
+) -> Result<(), LAKEError> {
+    if x.len() + 1 != COMPRESSED_LEN {
+        return Err(LAKEError::SignatureVerificationFailed);
+    }
+    let signature = sign
+        .import_signature_bytes(alg.clone(), signature)
+        .map_err(|_| LAKEError::SignatureVerificationFailed)?;
+
+    let mut compressed = [0u8; COMPRESSED_LEN];
+    compressed[1..].copy_from_slice(x);
+    for prefix in [0x02, 0x03] {
+        compressed[0] = prefix;
+        if let Ok(public) = sign.import_publickey_bytes(alg.clone(), &compressed) {
+            if sign.verify(&public, message, &signature).is_ok() {
+                return Ok(());
+            }
+        }
+    }
+    Err(LAKEError::SignatureVerificationFailed)
+}
+
 pub fn get_random_byte(crypto: &mut impl TryCryptoRng) -> u8 {
     let mut byte = [0u8; 1];
     crypto
@@ -264,7 +368,11 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
-    use crate::{AES_CCM_IV_LEN, AES_CCM_KEY_LEN, MAX_INFO_LEN, SHA256_DIGEST_LEN};
+    use crate::{
+        BufferSignature, AES_CCM_IV_LEN, AES_CCM_KEY_LEN, MAX_INFO_LEN, SHA256_DIGEST_LEN,
+    };
+
+    const ES256_SIGNATURE_LEN: usize = LAKESuite::CipherSuite2.signature_length();
 
     #[test]
     fn test_aes_ccm_roundtrip() {
@@ -366,6 +474,172 @@ mod tests {
         assert_eq!(
             p256_ecdh(&mut crypto, &x, &g_y),
             p256_ecdh(&mut crypto, &y, &g_x)
+        );
+    }
+
+    const RFC6979_D: BytesP256ElemLen =
+        hex!("c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721");
+    const RFC6979_X: BytesP256ElemLen =
+        hex!("60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb6");
+    const RFC6979_SIGNATURE: [u8; ES256_SIGNATURE_LEN] = hex!(
+        "efd48b2aacb6a8fd1140dd9cd45e81d69d2c877b56aaf991c34d0ea84eaf3716"
+        "f7cb1c942d657c41d436c7a1b6e29f65f3e900dbb9aff4064dc4ab2f843acda8"
+    );
+
+    // Known answers from embedded-cal-testvectors: RFC 6979 A.2.5 and NIST CAVP 186-4 SigGen.txt
+    // (odd y), and SigVer.rsp valid cases (even and odd y)
+    #[rstest]
+    #[case(&RFC6979_X, b"sample", &RFC6979_SIGNATURE)]
+    #[case(
+        &hex!("1ccbe91c075fc7f4f033bfa248db8fccd3565de94bbfb12f3c59ff46c271bf83"),
+        &hex!("5905238877c77421f73e43ee3da6f2d9e2ccad5fc942dcec0cbd25482935faaf416983fe165b1a045ee2bcd2e6dca3bdf46c4310a7461f9a37960ca672d3feb5473e253605fb1ddfd28065b53cb5858a8ad28175bf9bd386a5e471ea7a65c17cc934a9d791e91491eb3754d03799790fe2d308d16146d5c9b0d0debd97d79ce8"),
+        &hex!("f3ac8061b514795b8843e3d6629527ed2afd6b1f6a555a7acabb5e6f79c8c2ac8bf77819ca05a6b2786c76262bf7371cef97b218e96f175a3ccdda2acc058903")
+    )]
+    #[case(
+        &hex!("e0fc6a6f50e1c57475673ee54e3a57f9a49f3328e743bf52f335e3eeaa3d2864"),
+        &hex!("73c5f6a67456ae48209b5f85d1e7de7758bf235300c6ae2bdceb1dcb27a7730fb68c950b7fcada0ecc4661d3578230f225a875e69aaa17f1e71c6be5c831f22663bac63d0c7a9635edb0043ff8c6f26470f02a7bc56556f1437f06dfa27b487a6c4290d8bad38d4879b334e341ba092dde4e4ae694a9c09302e2dbf443581c08"),
+        &hex!("1d75830cd36f4c9aa181b2c4221e87f176b7f05b7c87824e82e396c88315c407cb2acb01dac96efc53a32d4a0d85d0c2e48955214783ecf50a4f0414a319c05a")
+    )]
+    #[case(
+        &hex!("2d98ea01f754d34bbc3003df5050200abf445ec728556d7ed7d5c54c55552b6d"),
+        &hex!("60cd64b2cd2be6c33859b94875120361a24085f3765cb8b2bf11e026fa9d8855dbe435acf7882e84f3c7857f96e2baab4d9afe4588e4a82e17a78827bfdb5ddbd1c211fbc2e6d884cddd7cb9d90d5bf4a7311b83f352508033812c776a0e00c003c7e0d628e50736c7512df0acfa9f2320bd102229f46495ae6d0857cc452a84"),
+        &hex!("06108e525f845d0155bf60193222b3219c98e3d49424c2fb2a0987f825c1795962b5cdd591e5b507e560167ba8f6f7cda74673eb315680cb89ccbc4eec477dce")
+    )]
+    #[case(
+        &hex!("e424dc61d4bb3cb7ef4344a7f8957a0c5134e16f7a67c074f82e6e12f49abf3c"),
+        &hex!("e1130af6a38ccb412a9c8d13e15dbfc9e69a16385af3c3f1e5da954fd5e7c45fd75e2b8c36699228e92840c0562fbf3772f07e17f1add56588dd45f7450e1217ad239922dd9c32695dc71ff2424ca0dec1321aa47064a044b7fe3c2b97d03ce470a592304c5ef21eed9f93da56bb232d1eeb0035f9bf0dfafdcc4606272b20a3"),
+        &hex!("bf96b99aa49c705c910be33142017c642ff540c76349b9dab72f981fd9347f4f17c55095819089c2e03b9cd415abdf12444e323075d98f31920b9e0f57ec871c")
+    )]
+    fn test_ecdsa_verify_known_answer(
+        #[case] public_key: &[u8],
+        #[case] message: &[u8],
+        #[case] signature: &[u8],
+    ) {
+        let mut crypto = Standalone::standalone();
+        assert_eq!(
+            verify_signature(
+                &mut crypto,
+                LAKESuite::CipherSuite2,
+                public_key,
+                message,
+                signature
+            ),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn test_ecdsa_sign_then_verify() {
+        let mut crypto = Standalone::standalone();
+        let key = import_signing_key(&mut crypto, LAKESuite::CipherSuite2, &RFC6979_D).unwrap();
+        let signature: BufferSignature = sign(&mut crypto, &key, b"message").unwrap();
+        assert_eq!(signature.len(), ES256_SIGNATURE_LEN);
+        assert_eq!(
+            verify_signature(
+                &mut crypto,
+                LAKESuite::CipherSuite2,
+                &RFC6979_X,
+                b"message",
+                signature.as_slice()
+            ),
+            Ok(())
+        );
+        assert_eq!(
+            verify_signature(
+                &mut crypto,
+                LAKESuite::CipherSuite2,
+                &RFC6979_X,
+                b"other message",
+                signature.as_slice()
+            ),
+            Err(LAKEError::SignatureVerificationFailed)
+        );
+    }
+
+    #[test]
+    fn test_ecdsa_sign_rejects_short_buffer() {
+        let mut crypto = Standalone::standalone();
+        let key = import_signing_key(&mut crypto, LAKESuite::CipherSuite2, &RFC6979_D).unwrap();
+        assert_eq!(
+            sign::<_, { ES256_SIGNATURE_LEN - 1 }>(&mut crypto, &key, b"message"),
+            Err(LAKEError::SigningFailed)
+        );
+    }
+
+    #[rstest]
+    #[case::flipped_bit_in_r(&RFC6979_X, b"sample", &{
+        let mut signature = RFC6979_SIGNATURE;
+        signature[0] ^= 1;
+        signature
+    })]
+    #[case::flipped_bit_in_s(&RFC6979_X, b"sample", &{
+        let mut signature = RFC6979_SIGNATURE;
+        signature[ES256_SIGNATURE_LEN - 1] ^= 1;
+        signature
+    })]
+    #[case::wrong_message(&RFC6979_X, b"test", &RFC6979_SIGNATURE)]
+    #[case::wrong_key(
+        &hex!("1ccbe91c075fc7f4f033bfa248db8fccd3565de94bbfb12f3c59ff46c271bf83"),
+        b"sample",
+        &RFC6979_SIGNATURE
+    )]
+    #[case::zero_signature(&RFC6979_X, b"sample", &[0x00; ES256_SIGNATURE_LEN])]
+    #[case::all_ff_signature(&RFC6979_X, b"sample", &[0xff; ES256_SIGNATURE_LEN])]
+    #[case::x_not_below_p(&[0xff; P256_ELEM_LEN], b"sample", &RFC6979_SIGNATURE)]
+    #[case::compressed_public_key(&[&[0x03][..], &RFC6979_X[..]].concat(), b"sample", &RFC6979_SIGNATURE)]
+    #[case::short_public_key(&RFC6979_X[1..], b"sample", &RFC6979_SIGNATURE)]
+    #[case::short_signature(&RFC6979_X, b"sample", &RFC6979_SIGNATURE[1..])]
+    // NIST CAVP 186-4 SigVer.rsp, from embedded-cal-testvectors: S changed
+    #[case::cavp_s_changed(
+        &hex!("87f8f2b218f49845f6f10eec3877136269f5c1a54736dbdf69f89940cad41555"),
+        &hex!("e4796db5f785f207aa30d311693b3702821dff1168fd2e04c0836825aefd850d9aa60326d88cde1a23c7745351392ca2288d632c264f197d05cd424a30336c19fd09bb229654f0222fcb881a4b35c290a093ac159ce13409111ff0358411133c24f5b8e2090d6db6558afc36f06ca1f6ef779785adba68db27a409859fc4c4a0"),
+        &hex!("d19ff48b324915576416097d2544f7cbdf8768b1454ad20e0baac50e211f23b0a3e81e59311cdfff2d4784949f7a2cb50ba6c3a91fa54710568e61aca3e847c6")
+    )]
+    fn test_ecdsa_verify_rejects(
+        #[case] public_key: &[u8],
+        #[case] message: &[u8],
+        #[case] signature: &[u8],
+    ) {
+        let mut crypto = Standalone::standalone();
+        assert_eq!(
+            verify_signature(
+                &mut crypto,
+                LAKESuite::CipherSuite2,
+                public_key,
+                message,
+                signature
+            ),
+            Err(LAKEError::SignatureVerificationFailed)
+        );
+    }
+
+    #[rstest]
+    #[case::zero(&[0x00; P256_ELEM_LEN])]
+    #[case::not_below_n(&[0xff; P256_ELEM_LEN])]
+    fn test_ecdsa_import_rejects_invalid_key(#[case] private_key: &BytesP256ElemLen) {
+        let mut crypto = Standalone::standalone();
+        assert!(matches!(
+            import_signing_key(&mut crypto, LAKESuite::CipherSuite2, private_key),
+            Err(LAKEError::SigningFailed)
+        ));
+    }
+
+    #[test]
+    fn test_ecdsa_unsupported_without_es256() {
+        let mut crypto = embedded_cal::empty::EmptyCal;
+        assert!(matches!(
+            import_signing_key(&mut crypto, LAKESuite::CipherSuite2, &RFC6979_D),
+            Err(LAKEError::UnsupportedCipherSuite)
+        ));
+        assert_eq!(
+            verify_signature(
+                &mut crypto,
+                LAKESuite::CipherSuite2,
+                &RFC6979_X,
+                b"sample",
+                &RFC6979_SIGNATURE
+            ),
+            Err(LAKEError::UnsupportedCipherSuite)
         );
     }
 

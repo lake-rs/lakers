@@ -409,7 +409,7 @@ impl From<LAKEMethod> for u8 {
     }
 }
 
-#[derive(PartialEq, Debug)]
+#[derive(PartialEq, Debug, Clone, Copy)]
 pub enum LAKESuite {
     CipherSuite2 = 2,
     // add others, such as:
@@ -466,6 +466,8 @@ pub enum LAKEError {
     /// See also
     /// <https://datatracker.ietf.org/doc/html/draft-ietf-lake-authz#name-edhoc-error-access-denied>
     AccessDenied,
+    SigningFailed,
+    SignatureVerificationFailed,
 }
 
 impl LAKEError {
@@ -499,6 +501,8 @@ impl LAKEError {
             EadTooLongError => ErrCode::UNSPECIFIED,
             EADUnprocessable => ErrCode::UNSPECIFIED,
             AccessDenied => ErrCode::ACCESS_DENIED,
+            SigningFailed => ErrCode::UNSPECIFIED,
+            SignatureVerificationFailed => ErrCode::UNSPECIFIED,
         }
     }
 }
