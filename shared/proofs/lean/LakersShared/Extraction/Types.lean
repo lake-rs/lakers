@@ -42,7 +42,7 @@ structure buffer.LakeBuffer (N : Std.Usize) where
   len : Std.Usize
 
 /-- [lakers_shared::error::LAKEError]
-    Source: 'shared/src/error.rs', lines 3:0-36:1
+    Source: 'shared/src/error.rs', lines 3:0-38:1
     Visibility: public -/
 @[discriminant isize]
 inductive error.LAKEError where
@@ -60,9 +60,11 @@ inductive error.LAKEError where
 | EadTooLongError : error.LAKEError
 | EADUnprocessable : error.LAKEError
 | AccessDenied : error.LAKEError
+| SigningFailed : error.LAKEError
+| SignatureVerificationFailed : error.LAKEError
 
 /-- [lakers_shared::error::ErrCode]
-    Source: 'shared/src/error.rs', lines 77:0-77:28
+    Source: 'shared/src/error.rs', lines 81:0-81:28
     Visibility: public -/
 @[reducible]
 def error.ErrCode := Std.I16

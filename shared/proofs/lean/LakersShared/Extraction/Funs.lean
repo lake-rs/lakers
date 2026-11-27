@@ -731,25 +731,25 @@ impl_def error.LAKEError.Insts.CoreCmpPartialEqLAKEError : core.cmp.PartialEq
 }
 
 /-- [lakers_shared::error::{lakers_shared::error::ErrCode}::ACCESS_DENIED]
-    Source: 'shared/src/error.rs', lines 84:4-84:50
+    Source: 'shared/src/error.rs', lines 88:4-88:50
     Visibility: public -/
 @[global_simps, irreducible]
 def error.ErrCode.ACCESS_DENIED : error.ErrCode := 3333#i16
 
 /-- [lakers_shared::error::{lakers_shared::error::ErrCode}::WRONG_SELECTED_CIPHER_SUITE]
-    Source: 'shared/src/error.rs', lines 81:4-81:61
+    Source: 'shared/src/error.rs', lines 85:4-85:61
     Visibility: public -/
 @[global_simps, irreducible]
 def error.ErrCode.WRONG_SELECTED_CIPHER_SUITE : error.ErrCode := 2#i16
 
 /-- [lakers_shared::error::{lakers_shared::error::ErrCode}::UNSPECIFIED]
-    Source: 'shared/src/error.rs', lines 80:4-80:45
+    Source: 'shared/src/error.rs', lines 84:4-84:45
     Visibility: public -/
 @[global_simps, irreducible]
 def error.ErrCode.UNSPECIFIED : error.ErrCode := 1#i16
 
 /-- [lakers_shared::error::{lakers_shared::error::LAKEError}::err_code]:
-    Source: 'shared/src/error.rs', lines 54:4-72:5
+    Source: 'shared/src/error.rs', lines 56:4-76:5
     Visibility: public -/
 def error.LAKEError.err_code
   (self : error.LAKEError) : RustM error.ErrCode := do
@@ -769,9 +769,11 @@ def error.LAKEError.err_code
   | error.LAKEError.EadTooLongError => ok error.ErrCode.UNSPECIFIED
   | error.LAKEError.EADUnprocessable => ok error.ErrCode.UNSPECIFIED
   | error.LAKEError.AccessDenied => ok error.ErrCode.ACCESS_DENIED
+  | error.LAKEError.SigningFailed => ok error.ErrCode.UNSPECIFIED
+  | error.LAKEError.SignatureVerificationFailed => ok error.ErrCode.UNSPECIFIED
 
 /-- [lakers_shared::error::{lakers_shared::error::ErrCode}::UNKNOWN_CREDENTIAL]
-    Source: 'shared/src/error.rs', lines 82:4-82:52
+    Source: 'shared/src/error.rs', lines 86:4-86:52
     Visibility: public -/
 @[global_simps, irreducible]
 def error.ErrCode.UNKNOWN_CREDENTIAL : error.ErrCode := 3#i16

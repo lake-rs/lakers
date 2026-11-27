@@ -283,7 +283,7 @@ impl From<LAKEMethod> for u8 {
     }
 }
 
-#[derive(PartialEq, Debug)]
+#[derive(PartialEq, Debug, Clone, Copy)]
 pub enum LAKESuite {
     CipherSuite2 = 2,
     // add others, such as:

@@ -485,7 +485,7 @@ def psk.BufferPsk.as_slice.spec (self : psk.BufferPsk) : Prop :=
 
 
 /-- [lakers_shared::error::{lakers_shared::error::LAKEError}::err_code::post]:
-    Source: 'shared/src/error.rs', lines 53:4-53:33 -/
+    Source: 'shared/src/error.rs', lines 55:4-55:33 -/
 @[reducible]
 def error.LAKEError.err_code.post
   (self_ : error.LAKEError) (ec : error.ErrCode) : RustM Bool := do
