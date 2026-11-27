@@ -162,11 +162,11 @@ impl PyLakeInitiator {
             _ => return Err(LAKEError::UnsupportedMethod.into()),
         };
 
-        let state = i_verify_message_2(
+        let state = i_verify_message_2::<crypto::SignSecretKeyOf<lakers_crypto::Crypto>>(
             &self.take_processing_m2()?,
             &mut default_crypto(),
             valid_cred_r,
-            identity,
+            &identity,
         )?;
         self.processed_m2 = Some(state);
         self.cred_i = Some(cred_i);

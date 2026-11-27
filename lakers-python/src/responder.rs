@@ -52,6 +52,7 @@ impl PyLakeResponder {
                 super::parse_credential(LAKEMethod::StatStat, cred_r)
             }
             Ok(ResponderIdentity::Psk) => super::parse_credential(LAKEMethod::PSK, cred_r),
+            Ok(ResponderIdentity::SigSig { .. }) => Err(LAKEError::UnsupportedMethod),
             Err(err) => Err(err),
         }
         .with_cause(py, "Failed to ingest CRED_R")?;
@@ -397,7 +398,9 @@ impl PyLakeResponder {
     }
 }
 
-fn parse_responder_identity(r: &[u8]) -> Result<ResponderIdentity, LAKEError> {
+fn parse_responder_identity(
+    r: &[u8],
+) -> Result<ResponderIdentity<crypto::SignSecretKeyOf<lakers_crypto::Crypto>>, LAKEError> {
     if r.is_empty() {
         Ok(ResponderIdentity::Psk)
     } else {

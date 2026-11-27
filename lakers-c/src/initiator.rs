@@ -183,9 +183,14 @@ pub unsafe extern "C" fn initiator_verify_message_2(
         ProcessingM2MethodSpecifics::Psk {} => cred_expected.ok_or(LAKEError::MissingIdentity),
     };
 
-    match valid_cred_r
-        .and_then(|valid_cred_r| i_verify_message_2(&state, crypto, valid_cred_r, identity))
-    {
+    match valid_cred_r.and_then(|valid_cred_r| {
+        i_verify_message_2::<lakers::crypto::SignSecretKeyOf<lakers_crypto::Crypto>>(
+            &state,
+            crypto,
+            valid_cred_r,
+            &identity,
+        )
+    }) {
         Ok(state) => {
             ProcessedM2C::copy_into_c(state, &mut (*initiator_c).processed_m2);
             (*initiator_c).cred_i = cred_i;
