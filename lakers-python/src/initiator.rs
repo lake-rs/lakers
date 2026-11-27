@@ -117,7 +117,8 @@ impl PyLakeInitiator {
         let (state, c_r, details, ead_2) =
             i_parse_message_2(&self.take_wait_m2()?, &mut default_crypto(), &message_2)?;
         let id_cred_r = match details {
-            ParsedMessage2Details::StatStat { id_cred_r } => id_cred_r,
+            ParsedMessage2Details::StatStat { id_cred_r }
+            | ParsedMessage2Details::SigSig { id_cred_r } => id_cred_r,
             ParsedMessage2Details::Psk {} => IdCred::new(),
         };
         self.processing_m2 = Some(state);
@@ -191,6 +192,7 @@ impl PyLakeInitiator {
             // FIXME: take as reference rather than cloning
             self.cred_i.as_ref().unwrap().clone(),
             cred_transfer,
+            None,
             &ead_3,
         )?;
         self.wait_m4 = Some(state);

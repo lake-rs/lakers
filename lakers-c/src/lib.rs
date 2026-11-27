@@ -184,7 +184,10 @@ impl ProcessingM2C {
     }
 
     /// note that it is a shallow copy (ead_2 is handled separately by the caller)
-    pub unsafe fn copy_into_c(processing_m2: ProcessingM2, processing_m2_c: *mut ProcessingM2C) {
+    pub unsafe fn copy_into_c(
+        processing_m2: ProcessingM2,
+        processing_m2_c: *mut ProcessingM2C,
+    ) -> Result<(), LAKEError> {
         if processing_m2_c.is_null() {
             panic!("processing_m2_c is null");
         }
@@ -218,7 +221,9 @@ impl ProcessingM2C {
                     },
                 };
             }
+            ProcessingM2MethodSpecifics::SigSig { .. } => return Err(LAKEError::UnsupportedMethod),
         }
+        Ok(())
     }
 }
 
@@ -326,7 +331,10 @@ impl ProcessedM2C {
         }
     }
 
-    pub unsafe fn copy_into_c(processed_m2: ProcessedM2, processed_m2_c: *mut ProcessedM2C) {
+    pub unsafe fn copy_into_c(
+        processed_m2: ProcessedM2,
+        processed_m2_c: *mut ProcessedM2C,
+    ) -> Result<(), LAKEError> {
         if processed_m2_c.is_null() {
             panic!("processed_m2_c is null");
         }
@@ -355,7 +363,9 @@ impl ProcessedM2C {
                     },
                 };
             }
+            ProcessedM2MethodSpecifics::SigSig {} => return Err(LAKEError::UnsupportedMethod),
         }
+        Ok(())
     }
 }
 

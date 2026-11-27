@@ -55,6 +55,7 @@ pub struct LakeInitiatorProcessingM2<Crypto: Cal> {
 
 pub struct LakeInitiatorProcessedM2<Crypto: Cal> {
     state: ProcessedM2, // opaque state
+    i: Option<InitiatorIdentity<SignSecretKeyOf<Crypto>>>,
     cred_i: Option<Credential>,
     crypto: Crypto,
 }
@@ -225,6 +226,9 @@ impl<Crypto: Cal> LakeResponderProcessedM1<Crypto> {
         let method_details = match (self.state.method, &self.r) {
             (LAKEMethod::StatStat, ResponderIdentity::StatStat { r }) => {
                 PrepareMessage2Details::StatStat { r, cred_transfer }
+            }
+            (LAKEMethod::SigSig, ResponderIdentity::SigSig { r }) => {
+                PrepareMessage2Details::SigSig { r, cred_transfer }
             }
             (LAKEMethod::PSK, ResponderIdentity::Psk) => PrepareMessage2Details::Psk {},
             // FIXME: Distinguish `MissingIdentity` from `MethodIdentityMismatch` here;
@@ -481,7 +485,8 @@ impl<'a, Crypto: Cal> LakeInitiatorProcessingM2<Crypto> {
         trace!("Enter verify_message_2");
         let i = self.i.as_ref().ok_or(LAKEError::MissingIdentity)?;
         let valid_cred_r = match &self.state.method_specifics {
-            ProcessingM2MethodSpecifics::StatStat { id_cred_r, .. } => {
+            ProcessingM2MethodSpecifics::StatStat { id_cred_r, .. }
+            | ProcessingM2MethodSpecifics::SigSig { id_cred_r, .. } => {
                 credential_check_or_fetch(cred_expected, id_cred_r.clone())?
             }
             ProcessingM2MethodSpecifics::Psk {} => {
@@ -491,6 +496,7 @@ impl<'a, Crypto: Cal> LakeInitiatorProcessingM2<Crypto> {
         match i_verify_message_2(&self.state, &mut self.crypto, valid_cred_r, i) {
             Ok(state) => Ok(LakeInitiatorProcessedM2 {
                 state,
+                i: self.i,
                 cred_i: self.cred_i,
                 crypto: self.crypto,
             }),
@@ -516,11 +522,16 @@ impl<'a, Crypto: Cal> LakeInitiatorProcessedM2<Crypto> {
         let Some(cred_i) = self.cred_i else {
             return Err(LAKEError::MissingIdentity);
         };
+        let signing_key = match &self.i {
+            Some(InitiatorIdentity::SigSig { i }) => Some(i),
+            _ => None,
+        };
         match i_prepare_message_3(
             &mut self.state,
             &mut self.crypto,
             cred_i,
             cred_transfer,
+            signing_key,
             ead_3,
         ) {
             Ok((state, message_3, prk_out)) => Ok((
