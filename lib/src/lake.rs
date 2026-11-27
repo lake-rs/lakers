@@ -391,17 +391,17 @@ pub fn i_parse_message_2<'a>(
     ))
 }
 
-pub fn i_verify_message_2(
+pub fn i_verify_message_2<K>(
     state: &ProcessingM2,
     crypto: &mut impl Cal,
     valid_cred_r: Credential,
-    i: InitiatorIdentity, // I's static private DH key when required by method
+    i: &InitiatorIdentity<K>, // I's private authentication key when required by method
 ) -> Result<ProcessedM2, LAKEError> {
     // The overall verification flow is shared across methods, but `prk_3e2m`,
     // `th_3`, and `prk_4e3m` still depend on the LAKE method, so the match keeps
     // the method-specific derivation in the child modules and only shares the final
     // `ProcessedM2` assembly here.
-    let verified = match (&state.method_specifics, &i) {
+    let verified = match (&state.method_specifics, i) {
         (ProcessingM2MethodSpecifics::StatStat { .. }, InitiatorIdentity::StatStat { i }) => {
             i_verify_message_2_stat(state, crypto, valid_cred_r, i)?
         }
