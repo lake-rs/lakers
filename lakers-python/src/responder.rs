@@ -4,12 +4,12 @@ use log::trace;
 use pyo3::exceptions::PyDeprecationWarning;
 use pyo3::{prelude::*, types::PyBytes};
 
-use super::{ErrExt as _, StateMismatch};
+use super::{import_signing_key, parse_method, ErrExt as _, StateMismatch};
 
 /// An implementation of the LAKE protocol for the responder side.
 #[pyclass(name = "LakeResponder")]
 pub struct PyLakeResponder {
-    r: Vec<u8>,
+    r: ResponderIdentity<lakers_crypto::Crypto>,
     cred_r: Credential,
     start: Option<ResponderStart>,
     processing_m1: Option<ProcessingM1>,
@@ -40,22 +40,27 @@ pub(crate) enum PyLakeResponderSummary {
 #[pymethods]
 impl PyLakeResponder {
     #[new]
-    #[pyo3(signature = (cred_r, r=None))]
-    fn new(py: Python<'_>, cred_r: super::AutoCredential, r: Option<Vec<u8>>) -> PyResult<Self> {
+    #[pyo3(signature = (cred_r, r=None, method=None))]
+    fn new(
+        py: Python<'_>,
+        cred_r: super::AutoCredential,
+        r: Option<Vec<u8>>,
+        method: Option<&str>,
+    ) -> PyResult<Self> {
         trace!("Initializing LakeResponder");
         let (y, g_y) = default_crypto().p256_generate_key_pair();
-        // Mirror the Rust API: PSK has no static responder DH key, so `r=None` selects PSK.
         let r = r.unwrap_or_default();
+        let method = match method {
+            Some(method) => parse_method(method)?,
+            // Without a method, mirror the Rust API: PSK has no static responder DH key, so
+            // `r=None` selects PSK.
+            None if r.is_empty() => LAKEMethod::PSK,
+            None => LAKEMethod::StatStat,
+        };
 
-        let cred_r = match parse_responder_identity(&r) {
-            Ok(ResponderIdentity::StatStat { .. }) => {
-                super::parse_credential(LAKEMethod::StatStat, cred_r)
-            }
-            Ok(ResponderIdentity::Psk) => super::parse_credential(LAKEMethod::PSK, cred_r),
-            Ok(ResponderIdentity::SigSig { .. }) => Err(LAKEError::UnsupportedMethod),
-            Err(err) => Err(err),
-        }
-        .with_cause(py, "Failed to ingest CRED_R")?;
+        let (r, cred_r) = parse_responder_identity(method, &r)
+            .and_then(|r| Ok((r, super::parse_credential(method, cred_r)?)))
+            .with_cause(py, "Failed to ingest CRED_R")?;
 
         Ok(Self {
             r,
@@ -114,37 +119,25 @@ impl PyLakeResponder {
         };
         let ead_2 = ead_2.try_into()?;
         let processing_m1 = self.as_ref_processing_m1()?;
-        let (state, message_2) = match processing_m1.method {
-            LAKEMethod::StatStat => {
-                let r: BytesP256ElemLen = self
-                    .r
-                    .as_slice()
-                    .try_into()
-                    .map_err(|_| LAKEError::ParsingError)?;
-                r_prepare_message_2(
-                    processing_m1,
-                    &mut default_crypto(),
-                    // FIXME: take as reference rather than cloning
-                    self.cred_r.clone(),
-                    PrepareMessage2Details::StatStat {
-                        r: &r,
-                        cred_transfer,
-                    },
-                    c_r,
-                    &ead_2,
-                )?
+        let method_details = match (processing_m1.method, &self.r) {
+            (LAKEMethod::StatStat, ResponderIdentity::StatStat { r }) => {
+                PrepareMessage2Details::StatStat { r, cred_transfer }
             }
-            LAKEMethod::PSK => r_prepare_message_2(
-                processing_m1,
-                &mut default_crypto(),
-                // FIXME: take as reference rather than cloning
-                self.cred_r.clone(),
-                PrepareMessage2Details::Psk,
-                c_r,
-                &ead_2,
-            )?,
-            _ => return Err(LAKEError::UnsupportedMethod.into()),
+            (LAKEMethod::SigSig, ResponderIdentity::SigSig { r }) => {
+                PrepareMessage2Details::SigSig { r, cred_transfer }
+            }
+            (LAKEMethod::PSK, ResponderIdentity::Psk) => PrepareMessage2Details::Psk,
+            _ => return Err(LAKEError::MissingIdentity.into()),
         };
+        let (state, message_2) = r_prepare_message_2(
+            processing_m1,
+            &mut default_crypto(),
+            // FIXME: take as reference rather than cloning
+            self.cred_r.clone(),
+            method_details,
+            c_r,
+            &ead_2,
+        )?;
         self.wait_m3 = Some(state);
         Ok(PyBytes::new(py, message_2.as_slice()))
     }
@@ -182,9 +175,7 @@ impl PyLakeResponder {
         let method = match &self.as_ref_processing_m3()?.method_specifics {
             ProcessingM3MethodSpecifics::StatStat { .. } => LAKEMethod::StatStat,
             ProcessingM3MethodSpecifics::Psk { .. } => LAKEMethod::PSK,
-            ProcessingM3MethodSpecifics::SigSig { .. } => {
-                return Err(LAKEError::UnsupportedMethod.into())
-            }
+            ProcessingM3MethodSpecifics::SigSig { .. } => LAKEMethod::SigSig,
         };
         let valid_cred_i = super::parse_credential(method, valid_cred_i)
             .with_cause(py, "Failed to ingest CRED_I")?;
@@ -402,13 +393,17 @@ impl PyLakeResponder {
 }
 
 fn parse_responder_identity(
+    method: LAKEMethod,
     r: &[u8],
 ) -> Result<ResponderIdentity<lakers_crypto::Crypto>, LAKEError> {
-    if r.is_empty() {
-        Ok(ResponderIdentity::Psk)
-    } else {
-        // A present `r` means the Python caller wants the stat-stat responder identity.
-        let identity: BytesP256ElemLen = r.try_into().map_err(|_| LAKEError::ParsingError)?;
-        Ok(ResponderIdentity::StatStat { r: identity })
+    match method {
+        LAKEMethod::SigSig => Ok(ResponderIdentity::SigSig {
+            r: import_signing_key(r)?,
+        }),
+        LAKEMethod::StatStat => Ok(ResponderIdentity::StatStat {
+            r: r.try_into().map_err(|_| LAKEError::ParsingError)?,
+        }),
+        LAKEMethod::PSK => Ok(ResponderIdentity::Psk),
+        _ => Err(LAKEError::UnsupportedMethod),
     }
 }
