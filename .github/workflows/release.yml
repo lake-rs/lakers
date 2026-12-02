@@ -12,9 +12,12 @@ jobs:
     needs: rust
     uses: ./.github/workflows/lakers-c.yml
 
+  verification:
+    uses: ./.github/workflows/verification.yml
+
   release:
     runs-on: ubuntu-24.04
-    needs: [rust, lakers-c]
+    needs: [rust, lakers-c, verification]
     if: >-
       github.event_name == 'push' &&
       startsWith(github.event.ref, 'refs/tags')

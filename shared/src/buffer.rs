@@ -10,8 +10,9 @@ pub const MAX_SUITES_LEN: usize = 9;
 // or to NULL is UB in C where the memcpy comes from).
 /// Copies a short slice into the start of a long slice.
 #[inline(always)]
+#[hax_lib::requires(short.len() <= long.len())]
+#[hax_lib::ensures(|_| true)]
 const fn copy_into_longer(long: &mut [u8], short: &[u8]) {
-    assert!(short.len() <= long.len());
     let mut cursor = short.len();
     while cursor > 0 {
         cursor = cursor - 1;
@@ -42,7 +43,9 @@ pub struct LakeBuffer<const N: usize> {
 }
 
 #[allow(deprecated)]
+#[hax_lib::attributes]
 impl<const N: usize> Default for LakeBuffer<N> {
+    #[hax_lib::ensures(|buf| buf.invariant())]
     fn default() -> Self {
         LakeBuffer {
             content: [0; N],
@@ -52,7 +55,9 @@ impl<const N: usize> Default for LakeBuffer<N> {
 }
 
 #[allow(deprecated)]
+#[hax_lib::attributes]
 impl<const N: usize> LakeBuffer<N> {
+    #[hax_lib::ensures(|buf| buf.invariant())]
     pub const fn new() -> Self {
         LakeBuffer {
             content: [0u8; N],
@@ -60,14 +65,25 @@ impl<const N: usize> LakeBuffer<N> {
         }
     }
 
+    #[hax_lib::ensures(|_| true)]
+    pub const fn invariant(&self) -> bool {
+        self.len <= N
+    }
+
+    #[hax_lib::ensures(|_| true)]
     pub const fn len(&self) -> usize {
         self.len
     }
 
+    #[hax_lib::ensures(|_| true)]
     pub const fn capacity(&self) -> usize {
         N
     }
 
+    #[hax_lib::ensures(|res| match res {
+        Ok(buf) => buf.invariant(),
+        Err(_) => true,
+    })]
     pub const fn new_from_slice(slice: &[u8]) -> Result<Self, LakeBufferError> {
         let mut buffer = Self::new();
         if buffer.fill_with_slice(slice).is_ok() {
@@ -95,6 +111,8 @@ impl<const N: usize> LakeBuffer<N> {
     /// # use lakers_shared::*;
     /// const MY_CONST: LakeMessageBuffer = LakeMessageBuffer::new_from_array(&[0; 10_000]);
     /// ```
+    #[hax_lib::requires(AN <= N)]
+    #[hax_lib::ensures(|buf| buf.invariant())]
     pub const fn new_from_array<const AN: usize>(input: &[u8; AN]) -> Self {
         const {
             if AN > N {
@@ -107,11 +125,15 @@ impl<const N: usize> LakeBuffer<N> {
         }
     }
 
+    #[hax_lib::requires(self.invariant())]
+    #[hax_lib::ensures(|_| true)]
     pub fn contains(&self, item: &u8) -> bool {
         self.as_slice().contains(item)
     }
 
     #[inline]
+    #[hax_lib::requires(self.invariant())]
+    #[hax_lib::ensures(|_| future(self).invariant())]
     pub fn push(&mut self, item: u8) -> Result<(), LakeBufferError> {
         if self.len < self.content.len() {
             self.content[self.len] = item;
@@ -122,6 +144,8 @@ impl<const N: usize> LakeBuffer<N> {
         }
     }
 
+    #[hax_lib::requires(self.invariant())]
+    #[hax_lib::ensures(|_| true)]
     pub fn get_slice(&self, start: usize, len: usize) -> Option<&[u8]> {
         if start >= usize::MAX / 2 || len >= usize::MAX / 2 {
             return None;
@@ -135,10 +159,14 @@ impl<const N: usize> LakeBuffer<N> {
     }
 
     #[inline]
+    #[hax_lib::requires(self.invariant())]
+    #[hax_lib::ensures(|s| s.len() == self.len)]
     pub fn as_slice(&self) -> &[u8] {
         &self.content[0..self.len]
     }
 
+    #[hax_lib::requires(self.invariant())]
+    #[hax_lib::ensures(|_| future(self).invariant())]
     pub const fn fill_with_slice(&mut self, slice: &[u8]) -> Result<(), LakeBufferError> {
         if slice.len() <= self.content.len() {
             copy_into_longer(&mut self.content, slice);
@@ -150,6 +178,8 @@ impl<const N: usize> LakeBuffer<N> {
     }
 
     #[inline]
+    #[hax_lib::requires(self.invariant())]
+    #[hax_lib::ensures(|_| future(self).invariant())]
     pub fn extend_from_slice(&mut self, slice: &[u8]) -> Result<(), LakeBufferError> {
         if self.len >= usize::MAX / 2 || slice.len() >= usize::MAX / 2 {
             return Err(LakeBufferError::SliceTooLong);
@@ -173,6 +203,8 @@ impl<const N: usize> LakeBuffer<N> {
     ///
     /// This is not a fully idiomatic Rust API: Preferably, this would return a `&mut [u8]` of the
     /// requested length.,
+    #[hax_lib::requires(self.invariant())]
+    #[hax_lib::ensures(|_| future(self).invariant())]
     pub fn extend_reserve(
         &mut self,
         length: usize,
@@ -192,18 +224,26 @@ impl<const N: usize> LakeBuffer<N> {
 }
 
 #[allow(deprecated)]
+#[hax_lib::attributes]
 impl<const N: usize> Index<usize> for LakeBuffer<N> {
     type Output = u8;
     #[track_caller]
+    #[hax_lib::requires(self.invariant() && item < self.len)]
+    #[hax_lib::ensures(|_| true)]
     fn index(&self, item: usize) -> &Self::Output {
         &self.as_slice()[item]
     }
 }
 
 #[allow(deprecated)]
+#[hax_lib::attributes]
 impl<const N: usize> TryFrom<&[u8]> for LakeBuffer<N> {
     type Error = ();
 
+    #[hax_lib::ensures(|res| match res {
+        Ok(buf) => buf.invariant(),
+        Err(_) => true,
+    })]
     fn try_from(input: &[u8]) -> Result<Self, Self::Error> {
         let mut buffer = [0u8; N];
         if input.len() <= buffer.len() {
