@@ -30,7 +30,7 @@ jobs:
       uses: hacspec/hax-actions@main
       with:
         # pin hax to known-working
-        hax_reference: "87ba96831ecfeb7dbb54efcf97036fbc5f25bc71"
+        hax_reference: "a045d15a3bf43fe05096146f488668b521a4ae44"
         fstar: v2025.10.06
 
     - name: Hax extract from lakers and lakers-shared into F* (Fstar)
