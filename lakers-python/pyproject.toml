@@ -7,11 +7,11 @@ include = ["examples/*"]
 
 [project]
 name = "lakers-python"
+requires-python = ">=3.11"
 dynamic = [
     "description",
     "license",
     "readme",
-    "requires-python",
     "urls",
     "version",
 ]

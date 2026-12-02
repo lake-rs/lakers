@@ -2,6 +2,16 @@
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+* Now producing wheels for Python 3.15.
+
+### Removed
+
+* No longer producing wheels for Python 3.10 (end of life since October 2026); `requires-python` is now `>=3.11`.
+
 ## lakers-python-v0.6.2
 
 ### Changed
