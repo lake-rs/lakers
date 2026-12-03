@@ -58,4 +58,80 @@ theorem conn_id.ConnId.from_int_raw.spec.proof (raw : Std.U8) :
     consts.MAX_CONNID_ENCODED_LEN]
   all_goals grind
 
+def conn_id.ConnId.valid_first_byte (b : Std.U8) : Prop :=
+  (b.val >>> 5 ≤ 1 ∧ (b &&& 31#u8).val < 24) ∨ (b.val >>> 5 = 2 ∧ (b &&& 31#u8).val + 1 ≤ 8)
+
+theorem conn_id.ConnId.index_zero_ok (self : conn_id.ConnId) :
+    ∃ b, Array.index_usize self 0#usize = ok b := by
+  apply Hax.triple_noThrow_exists_ok (Q := fun _ => ⌜True⌝)
+  hax_mvcgen
+  all_goals grind
+
+theorem conn_id.ConnId.invariant.byte (self : conn_id.ConnId) (b : Std.U8)
+    (h : (conn_id.ConnId.invariant self).holds) (hb : Array.index_usize self 0#usize = ok b) :
+    conn_id.ConnId.valid_first_byte b := by
+  have hspec : ⦃ ⌜ True ⌝ ⦄ conn_id.ConnId.invariant self
+      ⦃ ⇓ r => ⌜ r = true → conn_id.ConnId.valid_first_byte b ⌝ ⦄ := by
+    clear h
+    unfold conn_id.ConnId.invariant conn_id.ConnId.valid_first_byte
+    rw [hb]
+    hax_mvcgen [conn_id.ConnIdType.classify, conn_id.ConnIdType.length,
+      consts.MAX_CONNID_ENCODED_LEN]
+    all_goals first | grind | scalar_tac
+  obtain ⟨v, hv⟩ := Hax.triple_noThrow_exists_ok hspec
+  have hv_true : v = true := by
+    simpa [RustM.holds, hv, Triple, WP.wp, PredTrans.apply, Functor.map] using h
+  exact Hax.triple_noThrow_elim hspec hv hv_true
+
+theorem conn_id.ConnId.classify.spec.proof (self : conn_id.ConnId) :
+  conn_id.ConnId.classify.spec self
+  := by
+  unfold conn_id.ConnId.classify.spec conn_id.ConnId.classify.pre conn_id.ConnId.classify
+  intro h
+  obtain ⟨b, hb⟩ := conn_id.ConnId.index_zero_ok self
+  have hp := conn_id.ConnId.invariant.byte self b h hb
+  unfold conn_id.ConnId.valid_first_byte at hp
+  clear h
+  rw [hb]
+  hax_mvcgen [conn_id.ConnIdType.classify]
+  all_goals grind
+
+theorem conn_id.ConnId.as_slice.spec.proof (self : conn_id.ConnId) :
+  conn_id.ConnId.as_slice.spec self
+  := by
+  unfold conn_id.ConnId.as_slice.spec conn_id.ConnId.as_slice.pre conn_id.ConnId.as_slice
+    conn_id.ConnId.classify
+  intro h
+  obtain ⟨b, hb⟩ := conn_id.ConnId.index_zero_ok self
+  have hp := conn_id.ConnId.invariant.byte self b h hb
+  unfold conn_id.ConnId.valid_first_byte at hp
+  clear h
+  rw [hb]
+  hax_mvcgen [conn_id.ConnIdType.classify, core.Usize.Insts.CoreConvertFromU8.from,
+    core.Array.Insts.CoreOpsIndexIndex.index, core.Slice.Insts.CoreOpsIndexIndex.index,
+    core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexSliceSlice.index,
+    core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexSliceSlice.index,
+    core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexSliceSlice.get,
+    core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexSliceSlice.get]
+  all_goals first | grind | scalar_tac
+
+theorem conn_id.ConnId.as_cbor.spec.proof (self : conn_id.ConnId) :
+  conn_id.ConnId.as_cbor.spec self
+  := by
+  unfold conn_id.ConnId.as_cbor.spec conn_id.ConnId.as_cbor.pre conn_id.ConnId.as_cbor
+    conn_id.ConnId.classify
+  intro h
+  obtain ⟨b, hb⟩ := conn_id.ConnId.index_zero_ok self
+  have hp := conn_id.ConnId.invariant.byte self b h hb
+  unfold conn_id.ConnId.valid_first_byte at hp
+  clear h
+  rw [hb]
+  hax_mvcgen [conn_id.ConnIdType.classify, conn_id.ConnIdType.length,
+    core.Array.Insts.CoreOpsIndexIndex.index, core.Slice.Insts.CoreOpsIndexIndex.index,
+    core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexSliceSlice.index,
+    core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexSliceSlice.index,
+    core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexSliceSlice.get,
+    core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexSliceSlice.get]
+  all_goals first | grind | scalar_tac
+
 end lakers_shared

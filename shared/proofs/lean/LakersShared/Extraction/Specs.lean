@@ -1137,4 +1137,64 @@ def conn_id.ConnId.from_int_raw.spec (raw : Std.U8) : Prop :=
   conn_id.ConnId.from_int_raw raw
   ⦃ ⇓ res => ⌜ (conn_id.ConnId.from_int_raw.post raw res).holds ⌝ ⦄
 
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::classify::pre]:
+    Source: 'shared/src/conn_id.rs', lines 87:4-87:42 -/
+@[reducible]
+def conn_id.ConnId.classify.pre (self_ : conn_id.ConnId) : RustM Bool := do
+  conn_id.ConnId.invariant self_
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::classify::post]:
+    Source: 'shared/src/conn_id.rs', lines 88:4-88:33 -/
+@[reducible]
+def conn_id.ConnId.classify.post
+  (self_ : conn_id.ConnId) (cit : conn_id.ConnIdType) : RustM Bool := do
+  ok true
+
+def conn_id.ConnId.classify.spec (self : conn_id.ConnId) : Prop :=
+  (conn_id.ConnId.classify.pre self).holds →
+  ⦃ ⌜ True ⌝ ⦄
+  conn_id.ConnId.classify self
+  ⦃ ⇓ res => ⌜ (conn_id.ConnId.classify.post self res).holds ⌝ ⦄
+
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::as_slice::pre]:
+    Source: 'shared/src/conn_id.rs', lines 114:4-114:42 -/
+@[reducible]
+def conn_id.ConnId.as_slice.pre (self_ : conn_id.ConnId) : RustM Bool := do
+  conn_id.ConnId.invariant self_
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::as_slice::post]:
+    Source: 'shared/src/conn_id.rs', lines 115:4-115:33 -/
+@[reducible]
+def conn_id.ConnId.as_slice.post
+  (self_ : conn_id.ConnId) (s : Slice Std.U8) : RustM Bool := do
+  ok true
+
+def conn_id.ConnId.as_slice.spec (self : conn_id.ConnId) : Prop :=
+  (conn_id.ConnId.as_slice.pre self).holds →
+  ⦃ ⌜ True ⌝ ⦄
+  conn_id.ConnId.as_slice self
+  ⦃ ⇓ res => ⌜ (conn_id.ConnId.as_slice.post self res).holds ⌝ ⦄
+
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::as_cbor::pre]:
+    Source: 'shared/src/conn_id.rs', lines 141:4-141:42 -/
+@[reducible]
+def conn_id.ConnId.as_cbor.pre (self_ : conn_id.ConnId) : RustM Bool := do
+  conn_id.ConnId.invariant self_
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::as_cbor::post]:
+    Source: 'shared/src/conn_id.rs', lines 142:4-142:33 -/
+@[reducible]
+def conn_id.ConnId.as_cbor.post
+  (self_ : conn_id.ConnId) (s : Slice Std.U8) : RustM Bool := do
+  ok true
+
+def conn_id.ConnId.as_cbor.spec (self : conn_id.ConnId) : Prop :=
+  (conn_id.ConnId.as_cbor.pre self).holds →
+  ⦃ ⌜ True ⌝ ⦄
+  conn_id.ConnId.as_cbor self
+  ⦃ ⇓ res => ⌜ (conn_id.ConnId.as_cbor.post self res).holds ⌝ ⦄
+
 end lakers_shared

@@ -84,6 +84,8 @@ impl ConnId {
     /// The connection ID classification of this connection ID
     ///
     /// Due to the invariants of this type, this classification infallible.
+    #[hax_lib::requires(self.invariant())]
+    #[hax_lib::ensures(|_| true)]
     fn classify(&self) -> ConnIdType {
         let Some(t) = ConnIdType::classify(self.0[0]) else {
             unreachable!("Type invariant requires valid classification")
@@ -109,6 +111,8 @@ impl ConnId {
     }
 
     /// The bytes that form the identifier (an arbitrary byte string)
+    #[hax_lib::requires(self.invariant())]
+    #[hax_lib::ensures(|_| true)]
     pub fn as_slice(&self) -> &[u8] {
         match self.classify() {
             ConnIdType::SingleByte => &self.0[..1],
@@ -134,6 +138,8 @@ impl ConnId {
     /// let c_i = ConnId::from_slice(&[0xff]).unwrap();
     /// assert_eq!(c_i.as_cbor(), &[0x41, 0xff]);
     /// ```
+    #[hax_lib::requires(self.invariant())]
+    #[hax_lib::ensures(|_| true)]
     pub fn as_cbor(&self) -> &[u8] {
         &self.0[..self.classify().length()]
     }
