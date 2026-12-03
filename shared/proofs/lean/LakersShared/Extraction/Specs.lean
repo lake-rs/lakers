@@ -1197,4 +1197,21 @@ def conn_id.ConnId.as_cbor.spec (self : conn_id.ConnId) : Prop :=
   conn_id.ConnId.as_cbor self
   ⦃ ⇓ res => ⌜ (conn_id.ConnId.as_cbor.post self res).holds ⌝ ⦄
 
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice::post]:
+    Source: 'shared/src/conn_id.rs', lines 161:4-164:7 -/
+@[reducible]
+def conn_id.ConnId.from_slice.post
+  (input : Slice Std.U8) (r : core.option.Option conn_id.ConnId) :
+  RustM Bool
+  := do
+  match r with
+  | core.option.Option.None => ok true
+  | core.option.Option.Some c => conn_id.ConnId.invariant c
+
+def conn_id.ConnId.from_slice.spec (input : Slice Std.U8) : Prop :=
+  ⦃ ⌜ True ⌝ ⦄
+  conn_id.ConnId.from_slice input
+  ⦃ ⇓ res => ⌜ (conn_id.ConnId.from_slice.post input res).holds ⌝ ⦄
+
 end lakers_shared

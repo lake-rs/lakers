@@ -685,7 +685,7 @@ def conn_id.ConnId.as_cbor (self : conn_id.ConnId) : RustM (Slice Std.U8) := do
     Std.U8)) self { «end» := i }
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice]: loop body 0:
-    Source: 'shared/src/conn_id.rs', lines 177:16-180:17
+    Source: 'shared/src/conn_id.rs', lines 181:16-184:17
     Visibility: public -/
 @[rust_loop_body]
 def conn_id.ConnId.from_slice_loop0.body
@@ -704,7 +704,7 @@ def conn_id.ConnId.from_slice_loop0.body
   else ok (done s)
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice]: loop 0:
-    Source: 'shared/src/conn_id.rs', lines 177:16-180:17
+    Source: 'shared/src/conn_id.rs', lines 181:16-184:17
     Visibility: public -/
 @[rust_loop]
 def conn_id.ConnId.from_slice_loop0
@@ -716,7 +716,7 @@ def conn_id.ConnId.from_slice_loop0
     (s, i)
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice]: loop body 1:
-    Source: 'shared/src/conn_id.rs', lines 177:16-180:17
+    Source: 'shared/src/conn_id.rs', lines 181:16-184:17
     Visibility: public -/
 @[rust_loop_body]
 def conn_id.ConnId.from_slice_loop1.body
@@ -735,7 +735,7 @@ def conn_id.ConnId.from_slice_loop1.body
   else ok (done s)
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice]: loop 1:
-    Source: 'shared/src/conn_id.rs', lines 177:16-180:17
+    Source: 'shared/src/conn_id.rs', lines 181:16-184:17
     Visibility: public -/
 @[rust_loop]
 def conn_id.ConnId.from_slice_loop1
@@ -747,7 +747,7 @@ def conn_id.ConnId.from_slice_loop1
     (s, i)
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice]:
-    Source: 'shared/src/conn_id.rs', lines 161:4-184:5
+    Source: 'shared/src/conn_id.rs', lines 165:4-188:5
     Visibility: public -/
 def conn_id.ConnId.from_slice
   (input : Slice Std.U8) : RustM (core.option.Option conn_id.ConnId) := do
