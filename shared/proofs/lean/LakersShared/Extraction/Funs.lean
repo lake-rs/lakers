@@ -1572,7 +1572,7 @@ def cbor_decoder.CBORDecoder.is_i8 (byte : Std.U8) : RustM Bool := do
   else ok false
 
 /-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded::{impl core::ops::function::FnOnce<(u16,), core::option::Option<u16>> for lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded::{closure}<'a, '_1, '_2>}::call_once]:
-    Source: 'shared/src/lib.rs', lines 1488:42-1488:86 -/
+    Source: 'shared/src/lib.rs', lines 1490:42-1490:86 -/
 def
   cbor_decoder.CBORDecoder.any_as_encoded.closure.Insts.CoreOpsFunctionFnOnceTupleU16OptionU16.call_once
   (c : cbor_decoder.CBORDecoder.any_as_encoded.closure) (tupled_args : Std.U16)
@@ -1582,7 +1582,7 @@ def
   core.num.U16.checked_add c tupled_args
 
 /-- Trait implementation: [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded::{impl core::ops::function::FnOnce<(u16,), core::option::Option<u16>> for lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded::{closure}<'a, '_1, '_2>}]
-    Source: 'shared/src/lib.rs', lines 1488:42-1488:86 -/
+    Source: 'shared/src/lib.rs', lines 1490:42-1490:86 -/
 @[reducible]
 def
   cbor_decoder.CBORDecoder.any_as_encoded.closure.Insts.CoreOpsFunctionFnOnceTupleU16OptionU16
@@ -1593,7 +1593,7 @@ def
 }
 
 /-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded]: loop body 0:
-    Source: 'shared/src/lib.rs', lines 1:0-1497:9
+    Source: 'shared/src/lib.rs', lines 1:0-1499:9
     Visibility: public -/
 @[rust_loop_body]
 def cbor_decoder.CBORDecoder.any_as_encoded_loop.body
@@ -1712,7 +1712,7 @@ def cbor_decoder.CBORDecoder.any_as_encoded_loop.body
     else ok (cont (iter1, self, remaining_items))
 
 /-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded]: loop 0:
-    Source: 'shared/src/lib.rs', lines 1:0-1497:9
+    Source: 'shared/src/lib.rs', lines 1:0-1499:9
     Visibility: public -/
 @[rust_loop]
 def cbor_decoder.CBORDecoder.any_as_encoded_loop
@@ -1728,7 +1728,7 @@ def cbor_decoder.CBORDecoder.any_as_encoded_loop
     (iter, self, remaining_items)
 
 /-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded]:
-    Source: 'shared/src/lib.rs', lines 1448:8-1497:9
+    Source: 'shared/src/lib.rs', lines 1450:8-1499:9
     Visibility: public -/
 def cbor_decoder.CBORDecoder.any_as_encoded
   (self : cbor_decoder.CBORDecoder) :

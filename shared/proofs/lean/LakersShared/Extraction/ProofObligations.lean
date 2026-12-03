@@ -231,4 +231,10 @@ theorem cbor_decoder.CBORDecoder.as_usize.spec.proof
   cbor_decoder.CBORDecoder.as_usize.spec self b
   := by sorry
 
+@[spec]
+theorem cbor_decoder.CBORDecoder.any_as_encoded.spec.proof
+  (self : cbor_decoder.CBORDecoder) :
+  cbor_decoder.CBORDecoder.any_as_encoded.spec self
+  := by sorry
+
 end lakers_shared
