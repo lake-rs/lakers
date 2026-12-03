@@ -1100,4 +1100,41 @@ def conn_id.ConnIdType.length.spec (self : conn_id.ConnIdType) : Prop :=
   conn_id.ConnIdType.length self
   ⦃ ⇓ res => ⌜ (conn_id.ConnIdType.length.post self res).holds ⌝ ⦄
 
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::invariant::post]:
+    Source: 'shared/src/conn_id.rs', lines 56:4-56:33 -/
+@[reducible]
+def conn_id.ConnId.invariant.post
+  (self_ : conn_id.ConnId) (b : Bool) : RustM Bool := do
+  ok true
+
+def conn_id.ConnId.invariant.spec (self : conn_id.ConnId) : Prop :=
+  ⦃ ⌜ True ⌝ ⦄
+  conn_id.ConnId.invariant self
+  ⦃ ⇓ res => ⌜ (conn_id.ConnId.invariant.post self res).holds ⌝ ⦄
+
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_int_raw::pre]:
+    Source: 'shared/src/conn_id.rs', lines 72:4-72:58 -/
+@[reducible]
+def conn_id.ConnId.from_int_raw.pre (raw : Std.U8) : RustM Bool := do
+  let i ← raw >>> 5#i32
+  if i <= 1#u8
+  then let i1 ← lift (raw &&& 31#u8)
+       ok (i1 < 24#u8)
+  else ok false
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_int_raw::post]:
+    Source: 'shared/src/conn_id.rs', lines 73:4-73:42 -/
+@[reducible]
+def conn_id.ConnId.from_int_raw.post
+  (raw : Std.U8) (r : conn_id.ConnId) : RustM Bool := do
+  conn_id.ConnId.invariant r
+
+def conn_id.ConnId.from_int_raw.spec (raw : Std.U8) : Prop :=
+  (conn_id.ConnId.from_int_raw.pre raw).holds →
+  ⦃ ⌜ True ⌝ ⦄
+  conn_id.ConnId.from_int_raw raw
+  ⦃ ⇓ res => ⌜ (conn_id.ConnId.from_int_raw.post raw res).holds ⌝ ⦄
+
 end lakers_shared

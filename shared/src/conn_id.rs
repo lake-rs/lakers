@@ -43,7 +43,7 @@ impl ConnIdType {
 
     /// Returns the number of bytes in the [`ConnId`]'s buffer.
     #[hax_lib::ensures(|_| true)]
-    fn length(&self) -> usize {
+    const fn length(&self) -> usize {
         match self {
             ConnIdType::SingleByte => 1,
             ConnIdType::ByteString(n) => 1 + *n as usize,
@@ -51,7 +51,16 @@ impl ConnIdType {
     }
 }
 
+#[hax_lib::attributes]
 impl ConnId {
+    #[hax_lib::ensures(|_| true)]
+    pub const fn invariant(&self) -> bool {
+        match ConnIdType::classify(self.0[0]) {
+            Some(t) => t.length() <= MAX_CONNID_ENCODED_LEN,
+            None => false,
+        }
+    }
+
     /// Construct a ConnId from the result of [`cbor_decoder::int_raw`], which is a
     /// byte that represents a single positive or negative CBOR integer encoded in the 5 bits minor
     /// type.
@@ -60,6 +69,8 @@ impl ConnId {
     #[deprecated(
         note = "This API is only capable of generating a limited sub-set of the supported identifiers."
     )]
+    #[hax_lib::requires(raw >> 5 <= 1 && raw & 0x1f < 24)]
+    #[hax_lib::ensures(|r| r.invariant())]
     pub const fn from_int_raw(raw: u8) -> Self {
         debug_assert!(raw >> 5 <= 1, "Major type is not an integer");
         debug_assert!(raw & 0x1f < 24, "Value is not immediate");
