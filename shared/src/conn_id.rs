@@ -98,6 +98,8 @@ impl ConnId {
     /// It is an error for the decoder to read anything but a small integer or a byte string, to
     /// exceed the maximum allowed ConnId length, or to contain a byte string that should have been
     /// encoded as a small integer.
+    #[hax_lib::requires(decoder.invariant())]
+    #[hax_lib::ensures(|_| future(decoder).invariant())]
     pub fn from_decoder(decoder: &mut CBORDecoder<'_>) -> Result<Self, CBORError> {
         let mut s = [0; MAX_CONNID_ENCODED_LEN];
         let len = ConnIdType::classify(decoder.current()?)

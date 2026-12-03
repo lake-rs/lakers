@@ -216,8 +216,11 @@ theorem cbor_decoder.CBORDecoder.read.triple (self : cbor_decoder.CBORDecoder)
 theorem cbor_decoder.CBORDecoder.read_slice.triple (self : cbor_decoder.CBORDecoder) (n : Std.Usize)
   (h : self.pos.val ≤ self.buf.val.length) :
   ⦃ ⌜ True ⌝ ⦄ cbor_decoder.CBORDecoder.read_slice self n
-  ⦃ ⇓ res => ⌜ self.pos.val ≤ res.2.pos.val ∧ res.2.pos.val ≤ res.2.buf.val.length ⌝ ⦄
+  ⦃ ⇓ res => ⌜ self.pos.val ≤ res.2.pos.val ∧ res.2.pos.val ≤ res.2.buf.val.length ∧
+    ∀ b, res.1 = core.result.Result.Ok b → b.val.length = n.val ⌝ ⦄
   := by
+  have hov := UScalar.overflowing_add_eq self.pos n
+  simp only at hov
   unfold cbor_decoder.CBORDecoder.read_slice
   hax_mvcgen [core.slice.Slice.get, core.num.Usize.checked_add, core.num.Usize.overflowing_add,
     core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexSliceSlice.get]

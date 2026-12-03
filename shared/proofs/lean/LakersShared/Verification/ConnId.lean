@@ -217,4 +217,27 @@ theorem conn_id.ConnId.from_slice.spec.proof (input : Slice Std.U8) :
        unfold conn_id.ConnId.valid_first_byte
        grind [conn_id.ConnId.or_64_valid])
 
+theorem conn_id.ConnId.from_decoder.post_eq (d : cbor_decoder.CBORDecoder)
+    (p : core.result.Result conn_id.ConnId cbor_decoder.CBORError × cbor_decoder.CBORDecoder) :
+    conn_id.ConnId.from_decoder.post d p = cbor_decoder.CBORDecoder.invariant p.2 := by
+  cases p; rfl
+
+theorem conn_id.ConnId.from_decoder.spec.proof (decoder : cbor_decoder.CBORDecoder) :
+  conn_id.ConnId.from_decoder.spec decoder
+  := by
+  unfold conn_id.ConnId.from_decoder.spec conn_id.ConnId.from_decoder.pre
+  simp only [conn_id.ConnId.from_decoder.post_eq, cbor_decoder.CBORDecoder.invariant.holds_iff]
+  intro h
+  unfold conn_id.ConnId.from_decoder
+  hax_mvcgen [cbor_decoder.CBORDecoder.current, core.slice.Slice.get,
+    core.Usize.Insts.CoreSliceIndexSliceIndexSliceT.get,
+    core.result.Result.Insts.CoreOpsTry_traitTryTResultInfallibleE.branch.eq_def,
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResultInfallibleE.from_residual,
+    core.convert.From.Blanket.from, core.option.Option.ok_or,
+    conn_id.ConnIdType.classify, conn_id.ConnIdType.length, consts.MAX_CONNID_ENCODED_LEN,
+    core.slice.Slice.len, core.Array.Insts.CoreOpsIndexIndexMut.index_mut,
+    core.array.Array.as_mut_slice, core.Slice.Insts.CoreOpsIndexIndexMut.index_mut,
+    core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexSliceSlice.get_unchecked_mut]
+  all_goals first | grind [Array.to_slice_mut, Array.to_slice] | scalar_tac
+
 end lakers_shared
