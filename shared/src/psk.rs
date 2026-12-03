@@ -25,7 +25,17 @@ use crate::{LakeBuffer, LakeBufferError, MAX_PSK_LEN, MIN_PSK_LEN};
 pub struct BufferPsk {
     inner: LakeBuffer<MAX_PSK_LEN>,
 }
+#[hax_lib::attributes]
 impl BufferPsk {
+    #[hax_lib::ensures(|_| true)]
+    pub const fn invariant(&self) -> bool {
+        self.inner.invariant()
+    }
+
+    #[hax_lib::ensures(|res| match res {
+        Ok(psk) => psk.invariant(),
+        Err(_) => true,
+    })]
     pub const fn new_from_slice(slice: &[u8]) -> Result<Self, LakeBufferError> {
         if slice.len() < MIN_PSK_LEN {
             return Err(LakeBufferError::SliceTooShort);
@@ -35,6 +45,8 @@ impl BufferPsk {
             Err(e) => Err(e),
         }
     }
+    #[hax_lib::requires(self.invariant())]
+    #[hax_lib::ensures(|_| true)]
     pub fn as_slice(&self) -> &[u8] {
         self.inner.as_slice()
     }

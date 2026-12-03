@@ -431,4 +431,56 @@ def
   (buffer.TryFromLakeBufferShared0SliceU8Tuple.try_from.post input res).holds
   ⌝ ⦄
 
+
+/-- [lakers_shared::psk::{lakers_shared::psk::BufferPsk}::invariant::post]:
+    Source: 'shared/src/psk.rs', lines 30:4-30:33 -/
+@[reducible]
+def psk.BufferPsk.invariant.post
+  (self_ : psk.BufferPsk) (b : Bool) : RustM Bool := do
+  ok true
+
+def psk.BufferPsk.invariant.spec (self : psk.BufferPsk) : Prop :=
+  ⦃ ⌜ True ⌝ ⦄
+  psk.BufferPsk.invariant self
+  ⦃ ⇓ res => ⌜ (psk.BufferPsk.invariant.post self res).holds ⌝ ⦄
+
+
+/-- [lakers_shared::psk::{lakers_shared::psk::BufferPsk}::new_from_slice::post]:
+    Source: 'shared/src/psk.rs', lines 35:4-38:7 -/
+@[reducible]
+def psk.BufferPsk.new_from_slice.post
+  (slice : Slice Std.U8)
+  (res : core.result.Result psk.BufferPsk buffer.LakeBufferError) :
+  RustM Bool
+  := do
+  match res with
+  | core.result.Result.Ok psk1 => psk.BufferPsk.invariant psk1
+  | core.result.Result.Err _ => ok true
+
+def psk.BufferPsk.new_from_slice.spec (slice : Slice Std.U8) : Prop :=
+  ⦃ ⌜ True ⌝ ⦄
+  psk.BufferPsk.new_from_slice slice
+  ⦃ ⇓ res => ⌜ (psk.BufferPsk.new_from_slice.post slice res).holds ⌝
+  ⦄
+
+
+/-- [lakers_shared::psk::{lakers_shared::psk::BufferPsk}::as_slice::pre]:
+    Source: 'shared/src/psk.rs', lines 48:4-48:42 -/
+@[reducible]
+def psk.BufferPsk.as_slice.pre (self_ : psk.BufferPsk) : RustM Bool := do
+  psk.BufferPsk.invariant self_
+
+/-- [lakers_shared::psk::{lakers_shared::psk::BufferPsk}::as_slice::post]:
+    Source: 'shared/src/psk.rs', lines 49:4-49:33 -/
+@[reducible]
+def psk.BufferPsk.as_slice.post
+  (self_ : psk.BufferPsk) (s : Slice Std.U8) : RustM Bool := do
+  ok true
+
+def psk.BufferPsk.as_slice.spec (self : psk.BufferPsk) : Prop :=
+  (psk.BufferPsk.as_slice.pre self).holds →
+  ⦃ ⌜ True ⌝ ⦄
+  psk.BufferPsk.as_slice self
+  ⦃ ⇓ res => ⌜ (psk.BufferPsk.as_slice.post self res).holds ⌝ ⦄
+
 end lakers_shared

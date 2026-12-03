@@ -129,4 +129,19 @@ theorem
   input
   := by sorry
 
+@[spec]
+theorem psk.BufferPsk.invariant.spec.proof (self : psk.BufferPsk) :
+  psk.BufferPsk.invariant.spec self
+  := by sorry
+
+@[spec]
+theorem psk.BufferPsk.new_from_slice.spec.proof (slice : Slice Std.U8) :
+  psk.BufferPsk.new_from_slice.spec slice
+  := by sorry
+
+@[spec]
+theorem psk.BufferPsk.as_slice.spec.proof (self : psk.BufferPsk) :
+  psk.BufferPsk.as_slice.spec self
+  := by sorry
+
 end lakers_shared

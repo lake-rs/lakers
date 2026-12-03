@@ -439,8 +439,14 @@ impl_def psk.BufferPsk.Insts.CoreCloneClone : core.clone.Clone psk.BufferPsk
     psk.BufferPsk.Insts.CoreCloneClone
 }
 
+/-- [lakers_shared::psk::{lakers_shared::psk::BufferPsk}::invariant]:
+    Source: 'shared/src/psk.rs', lines 31:4-33:5
+    Visibility: public -/
+def psk.BufferPsk.invariant (self : psk.BufferPsk) : RustM Bool := do
+  buffer.LakeBuffer.invariant self.inner
+
 /-- [lakers_shared::psk::{lakers_shared::psk::BufferPsk}::new_from_slice]:
-    Source: 'shared/src/psk.rs', lines 29:4-37:5
+    Source: 'shared/src/psk.rs', lines 39:4-47:5
     Visibility: public -/
 def psk.BufferPsk.new_from_slice
   (slice : Slice Std.U8) :
@@ -456,7 +462,7 @@ def psk.BufferPsk.new_from_slice
     | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [lakers_shared::psk::{lakers_shared::psk::BufferPsk}::as_slice]:
-    Source: 'shared/src/psk.rs', lines 38:4-40:5
+    Source: 'shared/src/psk.rs', lines 50:4-52:5
     Visibility: public -/
 def psk.BufferPsk.as_slice (self : psk.BufferPsk) : RustM (Slice Std.U8) := do
   buffer.LakeBuffer.as_slice self.inner

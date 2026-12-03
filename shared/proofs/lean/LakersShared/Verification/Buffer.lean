@@ -195,6 +195,12 @@ theorem buffer.LakeBuffer.new_from_slice.spec.proof (N : Std.Usize)
     core.result.Result.is_ok, buffer.LakeBuffer.invariant]
   all_goals grind
 
+@[spec]
+theorem buffer.LakeBuffer.new_from_slice.triple (N : Std.Usize) (slice : Slice Std.U8) :
+  ⦃ ⌜ True ⌝ ⦄ buffer.LakeBuffer.new_from_slice N slice
+  ⦃ ⇓ res => ⌜ (buffer.LakeBuffer.new_from_slice.post slice res).holds ⌝ ⦄
+  := buffer.LakeBuffer.new_from_slice.spec.proof N slice
+
 theorem
   buffer.LakeBuffer.new_from_array.spec.proof (N : Std.Usize) {AN : Std.Usize}
   (input : Array Std.U8 AN) : buffer.LakeBuffer.new_from_array.spec N input
