@@ -88,6 +88,11 @@ theorem cbor_decoder.CBORDecoder.as_usize.post_eq (s : cbor_decoder.CBORDecoder)
     cbor_decoder.CBORDecoder.as_usize.post s b p = cbor_decoder.CBORDecoder.invariant p.2 := by
   cases p; rfl
 
+theorem cbor_decoder.CBORDecoder.any_as_encoded.post_eq (s : cbor_decoder.CBORDecoder)
+    (p : core.result.Result (Slice Std.U8) cbor_decoder.CBORError × cbor_decoder.CBORDecoder) :
+    cbor_decoder.CBORDecoder.any_as_encoded.post s p = cbor_decoder.CBORDecoder.invariant p.2 := by
+  cases p; rfl
+
 theorem u8_and_31_le (x : Std.U8) : (x &&& 31#u8).val ≤ 31 := by
   rw [UScalar.val_and]; exact Nat.and_le_right
 
@@ -166,6 +171,37 @@ theorem u8_and_31_absurd (x y : Std.U8) (hy : x &&& 31#u8 = y)
   subst hy
   rcases u8_and_31_cases x with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> simp_all
 
+theorem u8_and_224_cases (x : Std.U8) :
+    x &&& 224#u8 = 0#u8 ∨ x &&& 224#u8 = 32#u8 ∨ x &&& 224#u8 = 64#u8 ∨ x &&& 224#u8 = 96#u8 ∨
+    x &&& 224#u8 = 128#u8 ∨ x &&& 224#u8 = 160#u8 ∨ x &&& 224#u8 = 192#u8 ∨ x &&& 224#u8 = 224#u8 := by
+  simp only [UScalar.eq_equiv, UScalar.val_and, UScalar.ofNatCore_val_eq]
+  have hx : x.val < 256 := by scalar_tac
+  generalize x.val = n at hx ⊢
+  revert n
+  decide +kernel
+
+-- `type_of` masks to the top 3 bits, so the 8 major types cover every value
+theorem u8_major_absurd (m : Std.U8) (hm : m = 0#u8 ∨ m = 32#u8 ∨ m = 64#u8 ∨ m = 96#u8 ∨ m = 128#u8 ∨ m = 160#u8 ∨ m = 192#u8 ∨ m = 224#u8)
+    (h0 : m = 0#u8 → False)
+    (h32 : m = 32#u8 → False)
+    (h64 : m = 64#u8 → False)
+    (h96 : m = 96#u8 → False)
+    (h128 : m = 128#u8 → False)
+    (h160 : m = 160#u8 → False)
+    (h192 : m = 192#u8 → False)
+    (h224 : m = 224#u8 → False) : False := by
+  rcases hm with h | h | h | h | h | h | h | h <;> simp_all
+
+@[spec]
+theorem iter_u8_next_spec (it : core.slice.iter.Iter Std.U8) :
+  ⦃ ⌜ True ⌝ ⦄ core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.next it
+  ⦃ ⇓ r => ⌜ r.1 = core.option.Option.None ∨
+    (r.2 : Slice Std.U8).val.length < (it : Slice Std.U8).val.length ⌝ ⦄
+  := by
+  unfold core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.next
+  hax_mvcgen [rust_primitives.sequence.seq_len]
+  all_goals grind
+
 @[spec]
 theorem cbor_decoder.CBORDecoder.read.triple (self : cbor_decoder.CBORDecoder)
   (h : self.pos.val ≤ self.buf.val.length) :
@@ -238,7 +274,8 @@ theorem cbor_decoder.CBORDecoder.bytes.triple (self : cbor_decoder.CBORDecoder)
 theorem cbor_decoder.CBORDecoder.read_major_argument16.triple (self : cbor_decoder.CBORDecoder)
   (h : self.pos.val ≤ self.buf.val.length) :
   ⦃ ⌜ True ⌝ ⦄ cbor_decoder.CBORDecoder.read_major_argument16 self
-  ⦃ ⇓ res => ⌜ self.pos.val ≤ res.2.pos.val ∧ res.2.pos.val ≤ res.2.buf.val.length ⌝ ⦄
+  ⦃ ⇓ res => ⌜ self.pos.val ≤ res.2.pos.val ∧ res.2.pos.val ≤ res.2.buf.val.length ∧
+    ∀ m a, res.1 = core.result.Result.Ok (m, a) → ∃ x : Std.U8, m = x &&& 224#u8 ⌝ ⦄
   := by
   unfold cbor_decoder.CBORDecoder.read_major_argument16
   hax_mvcgen [core.result.Result.Insts.CoreOpsTry_traitTryTResultInfallibleE.branch.eq_def,
@@ -248,6 +285,48 @@ theorem cbor_decoder.CBORDecoder.read_major_argument16.triple (self : cbor_decod
     core.U16.Insts.CoreConvertFromU8.from]
   all_goals first | grind | (exfalso; apply u8_and_31_absurd <;> assumption)
 
+@[spec]
+theorem cbor_decoder.CBORDecoder.any_as_encoded_loop.triple (iter : core.slice.iter.Iter Std.U8) (self : cbor_decoder.CBORDecoder)
+  (rem : Std.U16) (start : Std.Usize)
+  (h1 : start.val ≤ self.pos.val) (h2 : self.pos.val ≤ self.buf.val.length) :
+  ⦃ ⌜ True ⌝ ⦄ cbor_decoder.CBORDecoder.any_as_encoded_loop iter self rem start
+  ⦃ ⇓ res => ⌜ res.2.pos.val ≤ res.2.buf.val.length ⌝ ⦄
+  := by
+  unfold cbor_decoder.CBORDecoder.any_as_encoded_loop
+  apply loop_spec
+    (inv := fun (p : core.slice.iter.Iter Std.U8 × cbor_decoder.CBORDecoder × Std.U16) =>
+      start.val ≤ p.2.1.pos.val ∧ p.2.1.pos.val ≤ p.2.1.buf.val.length)
+    (rel := (· < ·)) (termination := fun p => (p.1 : Slice Std.U8).val.length)
+    (hwf := wellFounded_lt)
+  · exact ⟨h1, h2⟩
+  · intro x hx
+    obtain ⟨it, d, r⟩ := x
+    unfold cbor_decoder.CBORDecoder.any_as_encoded_loop.body
+    hax_mvcgen [cbor_decoder.CBORDecoder.position,
+      core.result.Result.Insts.CoreOpsTry_traitTryTResultInfallibleE.branch.eq_def,
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResultInfallibleE.from_residual,
+      core.convert.From.Blanket.from, core.convert.Into.Blanket.into,
+      core.Usize.Insts.CoreConvertFromU16.from, core.num.U16.checked_add,
+      core.num.U16.overflowing_add, core.num.U16.checked_mul, core.num.U16.overflowing_mul,
+      core.option.Option.ok_or, core.option.Option.and_then,
+      cbor_decoder.CBORDecoder.any_as_encoded.closure.Insts.CoreOpsFunctionFnOnceTupleU16OptionU16.call_once,
+      core.Slice.Insts.CoreOpsIndexIndex.index,
+      core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexSliceSlice.index,
+      core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexSliceSlice.get]
+    all_goals first | grind | (exfalso; apply u8_major_absurd <;> grind [u8_and_224_cases])
+
+-- `position` and `iter` are both `ok` of a field, so the wrapper is the loop on `self.buf`
+theorem cbor_decoder.CBORDecoder.any_as_encoded.eq_loop (self : cbor_decoder.CBORDecoder) :
+    cbor_decoder.CBORDecoder.any_as_encoded self =
+    cbor_decoder.CBORDecoder.any_as_encoded_loop self.buf self 1#u16 self.pos := by
+  simp [cbor_decoder.CBORDecoder.any_as_encoded, cbor_decoder.CBORDecoder.position,
+    core.slice.Slice.iter, rust_primitives.sequence.seq_from_slice]
+  exact bind_tc_ok _ _
+
+theorem cbor_decoder.CBORDecoder.invariant.holds_iff (d : cbor_decoder.CBORDecoder) :
+    (cbor_decoder.CBORDecoder.invariant d).holds ↔ d.pos.val ≤ d.buf.val.length := by
+  simp [RustM.holds, Triple, WP.wp, PredTrans.apply, cbor_decoder.CBORDecoder.invariant,
+    core.slice.Slice.len, rust_primitives.slice.slice_length, Functor.map, RustM.match.ok]
 -- END(SPECS TO HELP PROVE)
 
 
@@ -414,5 +493,15 @@ theorem cbor_decoder.CBORDecoder.as_usize.spec.proof
   simp only [cbor_decoder.CBORDecoder.as_usize.post_eq]
   hax_mvcgen [cbor_decoder.CBORDecoder.invariant, core.slice.Slice.len]
   all_goals grind
+
+theorem cbor_decoder.CBORDecoder.any_as_encoded.spec.proof
+  (self : cbor_decoder.CBORDecoder) :
+  cbor_decoder.CBORDecoder.any_as_encoded.spec self
+  := by
+  unfold cbor_decoder.CBORDecoder.any_as_encoded.spec cbor_decoder.CBORDecoder.any_as_encoded.pre
+  simp only [cbor_decoder.CBORDecoder.any_as_encoded.post_eq,
+    cbor_decoder.CBORDecoder.any_as_encoded.eq_loop, cbor_decoder.CBORDecoder.invariant.holds_iff]
+  intro h
+  exact cbor_decoder.CBORDecoder.any_as_encoded_loop.triple _ _ _ _ (Nat.le_refl _) h
 
 end lakers_shared

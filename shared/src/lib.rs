@@ -1440,6 +1440,8 @@ mod cbor_decoder {
             byte >= CBOR_NEG_INT_1BYTE_START && byte <= CBOR_NEG_INT_1BYTE_END
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Decode any (supported) CBOR item, but ignore its internal structure and just return the
         /// encoded data.
         ///
