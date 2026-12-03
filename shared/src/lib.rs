@@ -1175,12 +1175,11 @@ mod cbor_decoder {
 
         /// Consume and return *n* bytes starting at the current position.
         pub fn read_slice(&mut self, n: usize) -> Result<&'a [u8], CBORError> {
-            if let Some(b) = self
-                .pos
-                .checked_add(n)
-                .and_then(|end| self.buf.get(self.pos..end))
-            {
-                self.pos += n;
+            let Some(end) = self.pos.checked_add(n) else {
+                return Err(CBORError::DecodingError);
+            };
+            if let Some(b) = self.buf.get(self.pos..end) {
+                self.pos = end;
                 Ok(b)
             } else {
                 Err(CBORError::DecodingError)
@@ -1374,7 +1373,7 @@ mod cbor_decoder {
             if (0..=0x17).contains(&b) {
                 Ok(usize::from(b))
             } else if 0x18 == b {
-                self.read().map(usize::from)
+                Ok(usize::from(self.read()?))
             } else if 0x19 == b {
                 let high = self.read()?;
                 let low = self.read()?;
