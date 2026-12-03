@@ -68,21 +68,21 @@ inductive error.LAKEError where
 def error.ErrCode := Std.I16
 
 /-- [lakers_shared::cbor_decoder::CBORError]
-    Source: 'shared/src/lib.rs', lines 1140:4-1142:5
+    Source: 'shared/src/lib.rs', lines 979:4-981:5
     Visibility: public -/
 @[discriminant isize]
 inductive cbor_decoder.CBORError where
 | DecodingError : cbor_decoder.CBORError
 
 /-- [lakers_shared::cbor_decoder::CBORDecoder]
-    Source: 'shared/src/lib.rs', lines 1159:4-1162:5
+    Source: 'shared/src/lib.rs', lines 998:4-1001:5
     Visibility: public -/
 structure cbor_decoder.CBORDecoder where
   buf : Slice Std.U8
   pos : Std.Usize
 
 /-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded::{closure}]
-    Source: 'shared/src/lib.rs', lines 1501:42-1501:86 -/
+    Source: 'shared/src/lib.rs', lines 1340:42-1340:86 -/
 @[reducible]
 def cbor_decoder.CBORDecoder.any_as_encoded.closure := Std.U16
 
