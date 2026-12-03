@@ -478,14 +478,14 @@ def conn_id.ConnId.Insts.CoreMarkerCopy : core.marker.Copy conn_id.ConnId := {
 def consts.MAX_CONNID_ENCODED_LEN : Std.Usize := 8#usize
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnIdType}::_IMPL_CONSTRAINTS]
-    Source: 'shared/src/conn_id.rs', lines 25:4-28:6 -/
+    Source: 'shared/src/conn_id.rs', lines 26:4-29:6 -/
 @[global_simps, irreducible]
 def conn_id.ConnIdType._IMPL_CONSTRAINTS : RustM Unit := do
   let i ← 1#usize + 23#usize
   massert (consts.MAX_CONNID_ENCODED_LEN <= i)
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnIdType}::classify]:
-    Source: 'shared/src/conn_id.rs', lines 33:4-40:5 -/
+    Source: 'shared/src/conn_id.rs', lines 35:4-42:5 -/
 def conn_id.ConnIdType.classify
   (byte : Std.U8) : RustM (core.option.Option conn_id.ConnIdType) := do
   let i ← byte >>> 5#i32
@@ -516,7 +516,7 @@ def conn_id.ConnIdType.classify
     else ok core.option.Option.None
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnIdType}::length]:
-    Source: 'shared/src/conn_id.rs', lines 43:4-48:5 -/
+    Source: 'shared/src/conn_id.rs', lines 46:4-51:5 -/
 def conn_id.ConnIdType.length
   (self : conn_id.ConnIdType) : RustM Std.Usize := do
   match self with
@@ -526,7 +526,7 @@ def conn_id.ConnIdType.length
     1#usize + i
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_int_raw]:
-    Source: 'shared/src/conn_id.rs', lines 60:4-68:5
+    Source: 'shared/src/conn_id.rs', lines 63:4-71:5
     Visibility: public -/
 def conn_id.ConnId.from_int_raw (raw : Std.U8) : RustM conn_id.ConnId := do
   let i ← raw >>> 5#i32
@@ -538,7 +538,7 @@ def conn_id.ConnId.from_int_raw (raw : Std.U8) : RustM conn_id.ConnId := do
   ok s1
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::classify]:
-    Source: 'shared/src/conn_id.rs', lines 73:4-78:5 -/
+    Source: 'shared/src/conn_id.rs', lines 76:4-81:5 -/
 def conn_id.ConnId.classify
   (self : conn_id.ConnId) : RustM conn_id.ConnIdType := do
   let i ← Array.index_usize self 0#usize
@@ -586,7 +586,7 @@ def cbor_decoder.CBORDecoder.read_slice
       ok (core.result.Result.Ok b, { self with pos := «end» })
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_decoder]:
-    Source: 'shared/src/conn_id.rs', lines 85:4-95:5
+    Source: 'shared/src/conn_id.rs', lines 88:4-98:5
     Visibility: public -/
 def conn_id.ConnId.from_decoder
   (decoder : cbor_decoder.CBORDecoder) :
@@ -643,7 +643,7 @@ def conn_id.ConnId.from_decoder
     ok (r1, decoder)
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::as_slice]:
-    Source: 'shared/src/conn_id.rs', lines 98:4-103:5
+    Source: 'shared/src/conn_id.rs', lines 101:4-106:5
     Visibility: public -/
 def conn_id.ConnId.as_slice
   (self : conn_id.ConnId) : RustM (Slice Std.U8) := do
@@ -663,7 +663,7 @@ def conn_id.ConnId.as_slice
       Std.U8)) self { start := 1#usize, «end» := i1 }
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::as_cbor]:
-    Source: 'shared/src/conn_id.rs', lines 123:4-125:5
+    Source: 'shared/src/conn_id.rs', lines 126:4-128:5
     Visibility: public -/
 def conn_id.ConnId.as_cbor (self : conn_id.ConnId) : RustM (Slice Std.U8) := do
   let cit ← conn_id.ConnId.classify self
@@ -673,7 +673,7 @@ def conn_id.ConnId.as_cbor (self : conn_id.ConnId) : RustM (Slice Std.U8) := do
     Std.U8)) self { «end» := i }
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice]: loop body 0:
-    Source: 'shared/src/conn_id.rs', lines 157:16-160:17
+    Source: 'shared/src/conn_id.rs', lines 160:16-163:17
     Visibility: public -/
 @[rust_loop_body]
 def conn_id.ConnId.from_slice_loop0.body
@@ -692,7 +692,7 @@ def conn_id.ConnId.from_slice_loop0.body
   else ok (done s)
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice]: loop 0:
-    Source: 'shared/src/conn_id.rs', lines 157:16-160:17
+    Source: 'shared/src/conn_id.rs', lines 160:16-163:17
     Visibility: public -/
 @[rust_loop]
 def conn_id.ConnId.from_slice_loop0
@@ -704,7 +704,7 @@ def conn_id.ConnId.from_slice_loop0
     (s, i)
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice]: loop body 1:
-    Source: 'shared/src/conn_id.rs', lines 157:16-160:17
+    Source: 'shared/src/conn_id.rs', lines 160:16-163:17
     Visibility: public -/
 @[rust_loop_body]
 def conn_id.ConnId.from_slice_loop1.body
@@ -723,7 +723,7 @@ def conn_id.ConnId.from_slice_loop1.body
   else ok (done s)
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice]: loop 1:
-    Source: 'shared/src/conn_id.rs', lines 157:16-160:17
+    Source: 'shared/src/conn_id.rs', lines 160:16-163:17
     Visibility: public -/
 @[rust_loop]
 def conn_id.ConnId.from_slice_loop1
@@ -735,7 +735,7 @@ def conn_id.ConnId.from_slice_loop1
     (s, i)
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice]:
-    Source: 'shared/src/conn_id.rs', lines 141:4-164:5
+    Source: 'shared/src/conn_id.rs', lines 144:4-167:5
     Visibility: public -/
 def conn_id.ConnId.from_slice
   (input : Slice Std.U8) : RustM (core.option.Option conn_id.ConnId) := do

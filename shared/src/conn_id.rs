@@ -21,6 +21,7 @@ enum ConnIdType {
     ByteString(u8),
 }
 
+#[hax_lib::attributes]
 impl ConnIdType {
     const _IMPL_CONSTRAINTS: () = assert!(
         MAX_CONNID_ENCODED_LEN <= 1 + 23,
@@ -30,6 +31,7 @@ impl ConnIdType {
     /// Returns a classifier based on an initial byte.
     ///
     /// Its signature will need to change if ever connection IDs longer than 1+0+n are supported.
+    #[hax_lib::ensures(|_| true)]
     const fn classify(byte: u8) -> Option<Self> {
         if byte >> 5 <= 1 && byte & 0x1f < 24 {
             return Some(ConnIdType::SingleByte);
@@ -40,6 +42,7 @@ impl ConnIdType {
     }
 
     /// Returns the number of bytes in the [`ConnId`]'s buffer.
+    #[hax_lib::ensures(|_| true)]
     fn length(&self) -> usize {
         match self {
             ConnIdType::SingleByte => 1,
