@@ -172,6 +172,36 @@ theorem cbor_decoder.CBORDecoder.read_slice.spec.proof
   := by sorry
 
 @[spec]
+theorem cbor_decoder.CBORDecoder.position.spec.proof
+  (self : cbor_decoder.CBORDecoder) :
+  cbor_decoder.CBORDecoder.position.spec self
+  := by sorry
+
+@[spec]
+theorem cbor_decoder.CBORDecoder.finished.spec.proof
+  (self : cbor_decoder.CBORDecoder) :
+  cbor_decoder.CBORDecoder.finished.spec self
+  := by sorry
+
+@[spec]
+theorem cbor_decoder.CBORDecoder.ensure_finished.spec.proof
+  (self : cbor_decoder.CBORDecoder) :
+  cbor_decoder.CBORDecoder.ensure_finished.spec self
+  := by sorry
+
+@[spec]
+theorem cbor_decoder.CBORDecoder.remaining_buffer.spec.proof
+  (self : cbor_decoder.CBORDecoder) :
+  cbor_decoder.CBORDecoder.remaining_buffer.spec self
+  := by sorry
+
+@[spec]
+theorem cbor_decoder.CBORDecoder.current.spec.proof
+  (self : cbor_decoder.CBORDecoder) :
+  cbor_decoder.CBORDecoder.current.spec self
+  := by sorry
+
+@[spec]
 theorem cbor_decoder.CBORDecoder.u8.spec.proof
   (self : cbor_decoder.CBORDecoder) : cbor_decoder.CBORDecoder.u8.spec self
   := by sorry
