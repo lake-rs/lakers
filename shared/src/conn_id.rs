@@ -158,6 +158,10 @@ impl ConnId {
     /// let c_i = ConnId::from_slice(&[0x12, 0x34]).unwrap();
     /// assert!(c_i.as_slice() == &[0x12, 0x34]);
     /// ```
+    #[hax_lib::ensures(|r| match r {
+        Some(c) => c.invariant(),
+        None => true,
+    })]
     pub const fn from_slice(input: &[u8]) -> Option<Self> {
         if input.len() > MAX_CONNID_ENCODED_LEN - 1 {
             None

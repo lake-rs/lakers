@@ -134,4 +134,87 @@ theorem conn_id.ConnId.as_cbor.spec.proof (self : conn_id.ConnId) :
     core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexSliceSlice.get]
   all_goals first | grind | scalar_tac
 
+@[spec]
+theorem conn_id.ConnId.from_slice_loop0.spec (input : Slice Std.U8) (s : Array Std.U8 8#usize)
+    (i : Std.Usize) (h1 : i.val ≤ input.val.length) (h2 : input.val.length ≤ 7) :
+    ⦃ ⌜ True ⌝ ⦄ conn_id.ConnId.from_slice_loop0 input s i
+    ⦃ ⇓ res => ⌜ res.val[0]! = s.val[0]! ⌝ ⦄ := by
+  unfold conn_id.ConnId.from_slice_loop0
+  apply loop_spec
+    (inv := fun (p : Array Std.U8 8#usize × Std.Usize) =>
+      p.2.val ≤ input.val.length ∧ p.1.val[0]! = s.val[0]!)
+    (rel := (· < ·)) (termination := fun p => input.val.length - p.2.val)
+    (hwf := wellFounded_lt)
+  · exact ⟨h1, rfl⟩
+  · intro x hx
+    obtain ⟨a, j⟩ := x
+    unfold conn_id.ConnId.from_slice_loop0.body
+    hax_mvcgen [core.slice.Slice.len]
+    all_goals grind
+
+@[spec]
+theorem conn_id.ConnId.from_slice_loop1.spec (input : Slice Std.U8) (s : Array Std.U8 8#usize)
+    (i : Std.Usize) (h1 : i.val ≤ input.val.length) (h2 : input.val.length ≤ 7) :
+    ⦃ ⌜ True ⌝ ⦄ conn_id.ConnId.from_slice_loop1 input s i
+    ⦃ ⇓ res => ⌜ res.val[0]! = s.val[0]! ⌝ ⦄ := by
+  unfold conn_id.ConnId.from_slice_loop1
+  apply loop_spec
+    (inv := fun (p : Array Std.U8 8#usize × Std.Usize) =>
+      p.2.val ≤ input.val.length ∧ p.1.val[0]! = s.val[0]!)
+    (rel := (· < ·)) (termination := fun p => input.val.length - p.2.val)
+    (hwf := wellFounded_lt)
+  · exact ⟨h1, rfl⟩
+  · intro x hx
+    obtain ⟨a, j⟩ := x
+    unfold conn_id.ConnId.from_slice_loop1.body
+    hax_mvcgen [core.slice.Slice.len]
+    all_goals grind
+
+theorem conn_id.ConnId.index_zero_eq (self : conn_id.ConnId) (b : Std.U8)
+    (hb : Array.index_usize self 0#usize = ok b) : b = self.val[0]! := by
+  have hs : ⦃ ⌜ True ⌝ ⦄ Array.index_usize self 0#usize ⦃ ⇓ r => ⌜ r = self.val[0]! ⌝ ⦄ := by
+    hax_mvcgen
+    all_goals grind
+  exact Hax.triple_noThrow_elim hs hb
+
+theorem conn_id.ConnId.invariant.of_first (self : conn_id.ConnId)
+    (h : conn_id.ConnId.valid_first_byte self.val[0]!) :
+    (conn_id.ConnId.invariant self).holds := by
+  obtain ⟨b, hb⟩ := conn_id.ConnId.index_zero_ok self
+  rw [← conn_id.ConnId.index_zero_eq self b hb] at h
+  unfold conn_id.ConnId.valid_first_byte at h
+  unfold RustM.holds conn_id.ConnId.invariant
+  rw [hb]
+  hax_mvcgen [conn_id.ConnIdType.classify, conn_id.ConnIdType.length,
+    consts.MAX_CONNID_ENCODED_LEN]
+  all_goals first | grind | scalar_tac
+
+theorem conn_id.ConnId.or_64_valid (x : Std.U8) (h : x.val ≤ 7) :
+    ((x ||| 64#u8).val >>> 5 ≤ 1 ∧ ((x ||| 64#u8) &&& 31#u8).val < 24) ∨
+    ((x ||| 64#u8).val >>> 5 = 2 ∧ ((x ||| 64#u8) &&& 31#u8).val + 1 ≤ 8) := by
+  simp only [UScalar.val_and, UScalar.val_or, UScalar.ofNatCore_val_eq]
+  generalize x.val = n at h ⊢
+  revert n
+  decide
+
+theorem conn_id.ConnId.from_slice.post_some (input : Slice Std.U8) (c : conn_id.ConnId)
+    (h : conn_id.ConnId.valid_first_byte c.val[0]!) :
+    (wp⟦conn_id.ConnId.from_slice.post input (core.option.Option.Some c)⟧
+      (fun a => wp⟦(pure (a = true) : RustM Prop)⟧ (PostCond.noThrow fun p => ⌜p⌝),
+        ExceptConds.false)).down := by
+  have h2 := conn_id.ConnId.invariant.of_first c h
+  simp only [RustM.holds, Triple] at h2
+  simpa [conn_id.ConnId.from_slice.post] using h2 trivial
+
+theorem conn_id.ConnId.from_slice.spec.proof (input : Slice Std.U8) :
+  conn_id.ConnId.from_slice.spec input
+  := by
+  unfold conn_id.ConnId.from_slice.spec conn_id.ConnId.from_slice
+  hax_mvcgen [core.slice.Slice.len, consts.MAX_CONNID_ENCODED_LEN, conn_id.ConnIdType.classify]
+  all_goals first
+    | grind
+    | (apply conn_id.ConnId.from_slice.post_some
+       unfold conn_id.ConnId.valid_first_byte
+       grind [conn_id.ConnId.or_64_valid])
+
 end lakers_shared

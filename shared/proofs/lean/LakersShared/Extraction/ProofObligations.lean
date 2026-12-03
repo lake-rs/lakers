@@ -328,4 +328,9 @@ theorem conn_id.ConnId.as_cbor.spec.proof (self : conn_id.ConnId) :
   conn_id.ConnId.as_cbor.spec self
   := by sorry
 
+@[spec]
+theorem conn_id.ConnId.from_slice.spec.proof (input : Slice Std.U8) :
+  conn_id.ConnId.from_slice.spec input
+  := by sorry
+
 end lakers_shared
