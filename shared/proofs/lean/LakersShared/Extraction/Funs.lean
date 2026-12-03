@@ -416,6 +416,362 @@ def buffer.LakeBuffer.Insts.CoreConvertTryFromShared0SliceU8Tuple (N :
     buffer.LakeBuffer.Insts.CoreConvertTryFromShared0SliceU8Tuple.try_from N
 }
 
+/-- Trait implementation: [lakers_shared::conn_id::{impl core::marker::StructuralPartialEq for lakers_shared::conn_id::ConnId}]
+    Source: 'shared/src/conn_id.rs', lines 9:16-9:25 -/
+@[reducible]
+def conn_id.ConnId.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq conn_id.ConnId := {
+}
+
+/-- [lakers_shared::conn_id::{impl core::cmp::PartialEq<lakers_shared::conn_id::ConnId> for lakers_shared::conn_id::ConnId}::eq]:
+    Source: 'shared/src/conn_id.rs', lines 9:16-9:25
+    Visibility: public -/
+def conn_id.ConnId.Insts.CoreCmpPartialEqConnId.eq
+  (self : conn_id.ConnId) (other : conn_id.ConnId) : RustM Bool := do
+  core.Array.Insts.CoreCmpPartialEqArray.eq core.U8.Insts.CoreCmpPartialEqU8
+    self other
+
+/-- Trait implementation: [lakers_shared::conn_id::{impl core::cmp::PartialEq<lakers_shared::conn_id::ConnId> for lakers_shared::conn_id::ConnId}]
+    Source: 'shared/src/conn_id.rs', lines 9:16-9:25 -/
+@[reducible]
+impl_def conn_id.ConnId.Insts.CoreCmpPartialEqConnId : core.cmp.PartialEq
+  conn_id.ConnId conn_id.ConnId := {
+  eq := conn_id.ConnId.Insts.CoreCmpPartialEqConnId.eq
+  ne := core.cmp.PartialEq.ne.default
+    conn_id.ConnId.Insts.CoreCmpPartialEqConnId
+}
+
+/-- Trait implementation: [lakers_shared::conn_id::{impl core::cmp::Eq for lakers_shared::conn_id::ConnId}]
+    Source: 'shared/src/conn_id.rs', lines 9:27-9:29 -/
+@[reducible]
+def conn_id.ConnId.Insts.CoreCmpEq : core.cmp.Eq conn_id.ConnId := {
+  PartialEqInst := conn_id.ConnId.Insts.CoreCmpPartialEqConnId
+}
+
+/-- [lakers_shared::conn_id::{impl core::clone::Clone for lakers_shared::conn_id::ConnId}::clone]:
+    Source: 'shared/src/conn_id.rs', lines 9:37-9:42
+    Visibility: public -/
+def conn_id.ConnId.Insts.CoreCloneClone.clone
+  (self : conn_id.ConnId) : RustM conn_id.ConnId := do
+  ok self
+
+/-- Trait implementation: [lakers_shared::conn_id::{impl core::clone::Clone for lakers_shared::conn_id::ConnId}]
+    Source: 'shared/src/conn_id.rs', lines 9:37-9:42 -/
+@[reducible]
+impl_def conn_id.ConnId.Insts.CoreCloneClone : core.clone.Clone conn_id.ConnId
+  := {
+  clone := conn_id.ConnId.Insts.CoreCloneClone.clone
+  clone_from := core.clone.Clone.clone_from.default
+    conn_id.ConnId.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [lakers_shared::conn_id::{impl core::marker::Copy for lakers_shared::conn_id::ConnId}]
+    Source: 'shared/src/conn_id.rs', lines 9:31-9:35 -/
+@[reducible]
+def conn_id.ConnId.Insts.CoreMarkerCopy : core.marker.Copy conn_id.ConnId := {
+  cloneCloneInst := conn_id.ConnId.Insts.CoreCloneClone
+}
+
+/-- [lakers_shared::consts::MAX_CONNID_ENCODED_LEN]
+    Source: 'shared/src/consts.rs', lines 126:0-130:2 -/
+@[global_simps, irreducible]
+def consts.MAX_CONNID_ENCODED_LEN : Std.Usize := 8#usize
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnIdType}::_IMPL_CONSTRAINTS]
+    Source: 'shared/src/conn_id.rs', lines 25:4-28:6 -/
+@[global_simps, irreducible]
+def conn_id.ConnIdType._IMPL_CONSTRAINTS : RustM Unit := do
+  let i ← 1#usize + 23#usize
+  massert (consts.MAX_CONNID_ENCODED_LEN <= i)
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnIdType}::classify]:
+    Source: 'shared/src/conn_id.rs', lines 33:4-40:5 -/
+def conn_id.ConnIdType.classify
+  (byte : Std.U8) : RustM (core.option.Option conn_id.ConnIdType) := do
+  let i ← byte >>> 5#i32
+  if i <= 1#u8
+  then
+    let i1 ← lift (byte &&& 31#u8)
+    if i1 < 24#u8
+    then ok (core.option.Option.Some conn_id.ConnIdType.SingleByte)
+    else
+      if i = 2#u8
+      then
+        let i2 ← lift (byte &&& 31#u8)
+        if i2 < 24#u8
+        then
+          let i3 ← lift (byte &&& 31#u8)
+          ok (core.option.Option.Some (conn_id.ConnIdType.ByteString i3))
+        else ok core.option.Option.None
+      else ok core.option.Option.None
+  else
+    if i = 2#u8
+    then
+      let i1 ← lift (byte &&& 31#u8)
+      if i1 < 24#u8
+      then
+        let i2 ← lift (byte &&& 31#u8)
+        ok (core.option.Option.Some (conn_id.ConnIdType.ByteString i2))
+      else ok core.option.Option.None
+    else ok core.option.Option.None
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnIdType}::length]:
+    Source: 'shared/src/conn_id.rs', lines 43:4-48:5 -/
+def conn_id.ConnIdType.length
+  (self : conn_id.ConnIdType) : RustM Std.Usize := do
+  match self with
+  | conn_id.ConnIdType.SingleByte => ok 1#usize
+  | conn_id.ConnIdType.ByteString n =>
+    let i ← lift (UScalar.cast .Usize n)
+    1#usize + i
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_int_raw]:
+    Source: 'shared/src/conn_id.rs', lines 60:4-68:5
+    Visibility: public -/
+def conn_id.ConnId.from_int_raw (raw : Std.U8) : RustM conn_id.ConnId := do
+  let i ← raw >>> 5#i32
+  massert (i <= 1#u8)
+  let i1 ← lift (raw &&& 31#u8)
+  massert (i1 < 24#u8)
+  let s ← core.array.repeat 8#usize core.U8.Insts.CoreCloneClone 0#u8
+  let s1 ← Array.update s 0#usize raw
+  ok s1
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::classify]:
+    Source: 'shared/src/conn_id.rs', lines 73:4-78:5 -/
+def conn_id.ConnId.classify
+  (self : conn_id.ConnId) : RustM conn_id.ConnIdType := do
+  let i ← Array.index_usize self 0#usize
+  let o ← conn_id.ConnIdType.classify i
+  match o with
+  | core.option.Option.None => fail panic
+  | core.option.Option.Some t => ok t
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::current]:
+    Source: 'shared/src/lib.rs', lines 1071:8-1077:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.current
+  (self : cbor_decoder.CBORDecoder) :
+  RustM (core.result.Result Std.U8 cbor_decoder.CBORError)
+  := do
+  let o ←
+    core.slice.Slice.get (core.Usize.Insts.CoreSliceIndexSliceIndexSliceT
+      Std.U8) self.buf self.pos
+  match o with
+  | core.option.Option.None =>
+    ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError)
+  | core.option.Option.Some b => ok (core.result.Result.Ok b)
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::read_slice]:
+    Source: 'shared/src/lib.rs', lines 1029:8-1039:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.read_slice
+  (self : cbor_decoder.CBORDecoder) (n : Std.Usize) :
+  RustM ((core.result.Result (Slice Std.U8) cbor_decoder.CBORError) ×
+    cbor_decoder.CBORDecoder)
+  := do
+  let o ← core.num.Usize.checked_add self.pos n
+  match o with
+  | core.option.Option.None =>
+    ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self)
+  | core.option.Option.Some «end» =>
+    let o1 ←
+      core.slice.Slice.get
+        (core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexSliceSlice
+        Std.U8) self.buf { start := self.pos, «end» }
+    match o1 with
+    | core.option.Option.None =>
+      ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self)
+    | core.option.Option.Some b =>
+      ok (core.result.Result.Ok b, { self with pos := «end» })
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_decoder]:
+    Source: 'shared/src/conn_id.rs', lines 85:4-95:5
+    Visibility: public -/
+def conn_id.ConnId.from_decoder
+  (decoder : cbor_decoder.CBORDecoder) :
+  RustM ((core.result.Result conn_id.ConnId cbor_decoder.CBORError) ×
+    cbor_decoder.CBORDecoder)
+  := do
+  let s ← core.array.repeat 8#usize core.U8.Insts.CoreCloneClone 0#u8
+  let r ← cbor_decoder.CBORDecoder.current decoder
+  let cf ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let o ← conn_id.ConnIdType.classify val
+    let r1 ← core.option.Option.ok_or o cbor_decoder.CBORError.DecodingError
+    let cf1 ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      let len ← conn_id.ConnIdType.length val1
+      if len > consts.MAX_CONNID_ENCODED_LEN
+      then
+        ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError,
+          decoder)
+      else
+        let (s1, index_mut_back) ←
+          core.Array.Insts.CoreOpsIndexIndexMut.index_mut
+            (core.Slice.Insts.CoreOpsIndexIndexMut
+            (core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexSliceSlice
+            Std.U8)) s { «end» := len }
+        let (r2, decoder1) ← cbor_decoder.CBORDecoder.read_slice decoder len
+        let cf2 ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r2
+        match cf2 with
+        | core.ops.control_flow.ControlFlow.Continue val2 =>
+          let s2 ←
+            core.slice.Slice.copy_from_slice core.U8.Insts.CoreMarkerCopy s1
+              val2
+          let s3 := index_mut_back s2
+          ok (core.result.Result.Ok s3, decoder1)
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          let r3 ←
+            core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+              conn_id.ConnId (core.convert.From.Blanket cbor_decoder.CBORError)
+              residual
+          ok (r3, decoder1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+          conn_id.ConnId (core.convert.From.Blanket cbor_decoder.CBORError)
+          residual
+      ok (r2, decoder)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+        conn_id.ConnId (core.convert.From.Blanket cbor_decoder.CBORError)
+        residual
+    ok (r1, decoder)
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::as_slice]:
+    Source: 'shared/src/conn_id.rs', lines 98:4-103:5
+    Visibility: public -/
+def conn_id.ConnId.as_slice
+  (self : conn_id.ConnId) : RustM (Slice Std.U8) := do
+  let cit ← conn_id.ConnId.classify self
+  match cit with
+  | conn_id.ConnIdType.SingleByte =>
+    core.Array.Insts.CoreOpsIndexIndex.index
+      (core.Slice.Insts.CoreOpsIndexIndex
+      (core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexSliceSlice
+      Std.U8)) self { «end» := 1#usize }
+  | conn_id.ConnIdType.ByteString n =>
+    let i ← core.Usize.Insts.CoreConvertFromU8.from n
+    let i1 ← 1#usize + i
+    core.Array.Insts.CoreOpsIndexIndex.index
+      (core.Slice.Insts.CoreOpsIndexIndex
+      (core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexSliceSlice
+      Std.U8)) self { start := 1#usize, «end» := i1 }
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::as_cbor]:
+    Source: 'shared/src/conn_id.rs', lines 123:4-125:5
+    Visibility: public -/
+def conn_id.ConnId.as_cbor (self : conn_id.ConnId) : RustM (Slice Std.U8) := do
+  let cit ← conn_id.ConnId.classify self
+  let i ← conn_id.ConnIdType.length cit
+  core.Array.Insts.CoreOpsIndexIndex.index (core.Slice.Insts.CoreOpsIndexIndex
+    (core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexSliceSlice
+    Std.U8)) self { «end» := i }
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice]: loop body 0:
+    Source: 'shared/src/conn_id.rs', lines 157:16-160:17
+    Visibility: public -/
+@[rust_loop_body]
+def conn_id.ConnId.from_slice_loop0.body
+  (input : Slice Std.U8) (s : Array Std.U8 8#usize) (i : Std.Usize) :
+  RustM (ControlFlow ((Array Std.U8 8#usize) × Std.Usize) (Array Std.U8
+    8#usize))
+  := do
+  let i1 ← core.slice.Slice.len input
+  if i < i1
+  then
+    let i2 ← Slice.index_usize input i
+    let i3 ← 1#usize + i
+    let a ← Array.update s i3 i2
+    let i4 ← i + 1#usize
+    ok (cont (a, i4))
+  else ok (done s)
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice]: loop 0:
+    Source: 'shared/src/conn_id.rs', lines 157:16-160:17
+    Visibility: public -/
+@[rust_loop]
+def conn_id.ConnId.from_slice_loop0
+  (input : Slice Std.U8) (s : Array Std.U8 8#usize) (i : Std.Usize) :
+  RustM (Array Std.U8 8#usize)
+  := do
+  loop
+    (fun (s1, i1) => conn_id.ConnId.from_slice_loop0.body input s1 i1)
+    (s, i)
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice]: loop body 1:
+    Source: 'shared/src/conn_id.rs', lines 157:16-160:17
+    Visibility: public -/
+@[rust_loop_body]
+def conn_id.ConnId.from_slice_loop1.body
+  (input : Slice Std.U8) (s : Array Std.U8 8#usize) (i : Std.Usize) :
+  RustM (ControlFlow ((Array Std.U8 8#usize) × Std.Usize) (Array Std.U8
+    8#usize))
+  := do
+  let i1 ← core.slice.Slice.len input
+  if i < i1
+  then
+    let i2 ← Slice.index_usize input i
+    let i3 ← 1#usize + i
+    let a ← Array.update s i3 i2
+    let i4 ← i + 1#usize
+    ok (cont (a, i4))
+  else ok (done s)
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice]: loop 1:
+    Source: 'shared/src/conn_id.rs', lines 157:16-160:17
+    Visibility: public -/
+@[rust_loop]
+def conn_id.ConnId.from_slice_loop1
+  (input : Slice Std.U8) (s : Array Std.U8 8#usize) (i : Std.Usize) :
+  RustM (Array Std.U8 8#usize)
+  := do
+  loop
+    (fun (s1, i1) => conn_id.ConnId.from_slice_loop1.body input s1 i1)
+    (s, i)
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice]:
+    Source: 'shared/src/conn_id.rs', lines 141:4-164:5
+    Visibility: public -/
+def conn_id.ConnId.from_slice
+  (input : Slice Std.U8) : RustM (core.option.Option conn_id.ConnId) := do
+  let i ← core.slice.Slice.len input
+  let i1 ← consts.MAX_CONNID_ENCODED_LEN - 1#usize
+  if i > i1
+  then ok core.option.Option.None
+  else
+    let s ← core.array.repeat 8#usize core.U8.Insts.CoreCloneClone 0#u8
+    if i = 1#usize
+    then
+      let i2 ← Slice.index_usize input 0#usize
+      let o ← conn_id.ConnIdType.classify i2
+      let b ←
+        match o with
+        | core.option.Option.None => ok false
+        | core.option.Option.Some cit =>
+          match cit with
+          | conn_id.ConnIdType.SingleByte => ok true
+          | conn_id.ConnIdType.ByteString _ => ok false
+      if b
+      then let s1 ← Array.update s 0#usize i2
+           ok (core.option.Option.Some s1)
+      else
+        let i3 ← lift (UScalar.cast .U8 i)
+        let i4 ← lift (i3 ||| 64#u8)
+        let a ← Array.update s 0#usize i4
+        let s1 ← conn_id.ConnId.from_slice_loop0 input a 0#usize
+        ok (core.option.Option.Some s1)
+    else
+      let i2 ← lift (UScalar.cast .U8 i)
+      let i3 ← lift (i2 ||| 64#u8)
+      let a ← Array.update s 0#usize i3
+      let s1 ← conn_id.ConnId.from_slice_loop1 input a 0#usize
+      ok (core.option.Option.Some s1)
+
 /-- [lakers_shared::consts::MAX_MESSAGE_SIZE_LEN]
     Source: 'shared/src/consts.rs', lines 2:0-17:2
     Visibility: public -/
@@ -699,11 +1055,6 @@ def consts.ENC_STRUCTURE_PSK_LEN : RustM Std.Usize := do
     Visibility: public -/
 @[global_simps, irreducible] def consts.MAX_EAD_LEN : Std.Usize := 64#usize
 
-/-- [lakers_shared::consts::MAX_CONNID_ENCODED_LEN]
-    Source: 'shared/src/consts.rs', lines 126:0-130:2 -/
-@[global_simps, irreducible]
-def consts.MAX_CONNID_ENCODED_LEN : Std.Usize := 8#usize
-
 /-- Trait implementation: [lakers_shared::error::{impl core::marker::StructuralPartialEq for lakers_shared::error::LAKEError}]
     Source: 'shared/src/error.rs', lines 1:9-1:18 -/
 @[reducible]
@@ -842,29 +1193,6 @@ def cbor_decoder.CBORDecoder.read
     let i ← self.pos + 1#usize
     ok (core.result.Result.Ok b, { self with pos := i })
 
-/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::read_slice]:
-    Source: 'shared/src/lib.rs', lines 1029:8-1039:9
-    Visibility: public -/
-def cbor_decoder.CBORDecoder.read_slice
-  (self : cbor_decoder.CBORDecoder) (n : Std.Usize) :
-  RustM ((core.result.Result (Slice Std.U8) cbor_decoder.CBORError) ×
-    cbor_decoder.CBORDecoder)
-  := do
-  let o ← core.num.Usize.checked_add self.pos n
-  match o with
-  | core.option.Option.None =>
-    ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self)
-  | core.option.Option.Some «end» =>
-    let o1 ←
-      core.slice.Slice.get
-        (core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexSliceSlice
-        Std.U8) self.buf { start := self.pos, «end» }
-    match o1 with
-    | core.option.Option.None =>
-      ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self)
-    | core.option.Option.Some b =>
-      ok (core.result.Result.Ok b, { self with pos := «end» })
-
 /-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::position]:
     Source: 'shared/src/lib.rs', lines 1042:8-1044:9
     Visibility: public -/
@@ -907,21 +1235,6 @@ def cbor_decoder.CBORDecoder.remaining_buffer
   | core.option.Option.None =>
     ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError)
   | core.option.Option.Some buffer1 => ok (core.result.Result.Ok buffer1)
-
-/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::current]:
-    Source: 'shared/src/lib.rs', lines 1071:8-1077:9
-    Visibility: public -/
-def cbor_decoder.CBORDecoder.current
-  (self : cbor_decoder.CBORDecoder) :
-  RustM (core.result.Result Std.U8 cbor_decoder.CBORError)
-  := do
-  let o ←
-    core.slice.Slice.get (core.Usize.Insts.CoreSliceIndexSliceIndexSliceT
-      Std.U8) self.buf self.pos
-  match o with
-  | core.option.Option.None =>
-    ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError)
-  | core.option.Option.Some b => ok (core.result.Result.Ok b)
 
 /-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::u8]:
     Source: 'shared/src/lib.rs', lines 1082:8-1092:9

@@ -41,6 +41,33 @@ structure buffer.LakeBuffer (N : Std.Usize) where
   content : Array Std.U8 N
   len : Std.Usize
 
+/-- [lakers_shared::conn_id::ConnId]
+    Source: 'shared/src/conn_id.rs', lines 10:0-10:48
+    Visibility: public -/
+@[reducible]
+def conn_id.ConnId := Array Std.U8 8#usize
+
+/-- [lakers_shared::conn_id::ConnIdType]
+    Source: 'shared/src/conn_id.rs', lines 14:0-22:1 -/
+@[discriminant isize]
+inductive conn_id.ConnIdType where
+| SingleByte : conn_id.ConnIdType
+| ByteString : Std.U8 → conn_id.ConnIdType
+
+/-- [lakers_shared::cbor_decoder::CBORDecoder]
+    Source: 'shared/src/lib.rs', lines 998:4-1001:5
+    Visibility: public -/
+structure cbor_decoder.CBORDecoder where
+  buf : Slice Std.U8
+  pos : Std.Usize
+
+/-- [lakers_shared::cbor_decoder::CBORError]
+    Source: 'shared/src/lib.rs', lines 979:4-981:5
+    Visibility: public -/
+@[discriminant isize]
+inductive cbor_decoder.CBORError where
+| DecodingError : cbor_decoder.CBORError
+
 /-- [lakers_shared::error::LAKEError]
     Source: 'shared/src/error.rs', lines 3:0-36:1
     Visibility: public -/
@@ -66,20 +93,6 @@ inductive error.LAKEError where
     Visibility: public -/
 @[reducible]
 def error.ErrCode := Std.I16
-
-/-- [lakers_shared::cbor_decoder::CBORError]
-    Source: 'shared/src/lib.rs', lines 979:4-981:5
-    Visibility: public -/
-@[discriminant isize]
-inductive cbor_decoder.CBORError where
-| DecodingError : cbor_decoder.CBORError
-
-/-- [lakers_shared::cbor_decoder::CBORDecoder]
-    Source: 'shared/src/lib.rs', lines 998:4-1001:5
-    Visibility: public -/
-structure cbor_decoder.CBORDecoder where
-  buf : Slice Std.U8
-  pos : Std.Usize
 
 /-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded::{closure}]
     Source: 'shared/src/lib.rs', lines 1340:42-1340:86 -/
