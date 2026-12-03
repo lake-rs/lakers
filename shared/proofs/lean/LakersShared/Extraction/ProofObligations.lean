@@ -150,6 +150,12 @@ theorem error.LAKEError.err_code.spec.proof (self : error.LAKEError) :
   := by sorry
 
 @[spec]
+theorem error.LAKEError.Insts.CoreConvertFromCBORError.from.spec.proof
+   (error1 : cbor_decoder.CBORError) :
+  error.LAKEError.Insts.CoreConvertFromCBORError.from.spec error1
+  := by sorry
+
+@[spec]
 theorem cbor_decoder.CBORDecoder.invariant.spec.proof
   (self : cbor_decoder.CBORDecoder) :
   cbor_decoder.CBORDecoder.invariant.spec self
