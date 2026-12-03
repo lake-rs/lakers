@@ -416,4 +416,55 @@ def buffer.LakeBuffer.Insts.CoreConvertTryFromShared0SliceU8Tuple (N :
     buffer.LakeBuffer.Insts.CoreConvertTryFromShared0SliceU8Tuple.try_from N
 }
 
+/-- [lakers_shared::MIN_PSK_LEN]
+    Source: 'shared/src/lib.rs', lines 134:0-134:34
+    Visibility: public -/
+@[global_simps, irreducible] def MIN_PSK_LEN : Std.Usize := 16#usize
+
+/-- [lakers_shared::psk::{impl core::clone::Clone for lakers_shared::psk::BufferPsk}::clone]:
+    Source: 'shared/src/psk.rs', lines 23:9-23:14
+    Visibility: public -/
+def psk.BufferPsk.Insts.CoreCloneClone.clone
+  (self : psk.BufferPsk) : RustM psk.BufferPsk := do
+  let lb ← buffer.LakeBuffer.Insts.CoreCloneClone.clone self.inner
+  ok { inner := lb }
+
+/-- Trait implementation: [lakers_shared::psk::{impl core::clone::Clone for lakers_shared::psk::BufferPsk}]
+    Source: 'shared/src/psk.rs', lines 23:9-23:14 -/
+@[reducible]
+impl_def psk.BufferPsk.Insts.CoreCloneClone : core.clone.Clone psk.BufferPsk
+  := {
+  clone := psk.BufferPsk.Insts.CoreCloneClone.clone
+  clone_from := core.clone.Clone.clone_from.default
+    psk.BufferPsk.Insts.CoreCloneClone
+}
+
+/-- [lakers_shared::psk::{lakers_shared::psk::BufferPsk}::invariant]:
+    Source: 'shared/src/psk.rs', lines 31:4-33:5
+    Visibility: public -/
+def psk.BufferPsk.invariant (self : psk.BufferPsk) : RustM Bool := do
+  buffer.LakeBuffer.invariant self.inner
+
+/-- [lakers_shared::psk::{lakers_shared::psk::BufferPsk}::new_from_slice]:
+    Source: 'shared/src/psk.rs', lines 39:4-47:5
+    Visibility: public -/
+def psk.BufferPsk.new_from_slice
+  (slice : Slice Std.U8) :
+  RustM (core.result.Result psk.BufferPsk buffer.LakeBufferError)
+  := do
+  let i ← core.slice.Slice.len slice
+  if i < MIN_PSK_LEN
+  then ok (core.result.Result.Err buffer.LakeBufferError.SliceTooShort)
+  else
+    let r ← buffer.LakeBuffer.new_from_slice 32#usize slice
+    match r with
+    | core.result.Result.Ok inner => ok (core.result.Result.Ok { inner })
+    | core.result.Result.Err e => ok (core.result.Result.Err e)
+
+/-- [lakers_shared::psk::{lakers_shared::psk::BufferPsk}::as_slice]:
+    Source: 'shared/src/psk.rs', lines 50:4-52:5
+    Visibility: public -/
+def psk.BufferPsk.as_slice (self : psk.BufferPsk) : RustM (Slice Std.U8) := do
+  buffer.LakeBuffer.as_slice self.inner
+
 end lakers_shared
