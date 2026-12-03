@@ -1141,7 +1141,9 @@ mod cbor_decoder {
         DecodingError,
     }
 
+    #[hax_lib::attributes]
     impl From<CBORError> for LAKEError {
+        #[hax_lib::ensures(|_| true)]
         fn from(error: CBORError) -> Self {
             match error {
                 CBORError::DecodingError => LAKEError::ParsingError,

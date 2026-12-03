@@ -566,4 +566,12 @@ theorem cbor_decoder.CBORDecoder.any_as_encoded.spec.proof
   intro h
   exact cbor_decoder.CBORDecoder.any_as_encoded_loop.triple _ _ _ _ (Nat.le_refl _) h
 
+theorem error.LAKEError.Insts.CoreConvertFromCBORError.from.spec.proof
+  (error1 : cbor_decoder.CBORError) :
+  error.LAKEError.Insts.CoreConvertFromCBORError.from.spec error1
+  := by
+  unfold error.LAKEError.Insts.CoreConvertFromCBORError.from.spec
+    error.LAKEError.Insts.CoreConvertFromCBORError.from
+  hax_mvcgen
+
 end lakers_shared

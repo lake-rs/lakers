@@ -75,14 +75,14 @@ inductive cbor_decoder.CBORError where
 | DecodingError : cbor_decoder.CBORError
 
 /-- [lakers_shared::cbor_decoder::CBORDecoder]
-    Source: 'shared/src/lib.rs', lines 1157:4-1160:5
+    Source: 'shared/src/lib.rs', lines 1159:4-1162:5
     Visibility: public -/
 structure cbor_decoder.CBORDecoder where
   buf : Slice Std.U8
   pos : Std.Usize
 
 /-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded::{closure}]
-    Source: 'shared/src/lib.rs', lines 1499:42-1499:86 -/
+    Source: 'shared/src/lib.rs', lines 1501:42-1501:86 -/
 @[reducible]
 def cbor_decoder.CBORDecoder.any_as_encoded.closure := Std.U16
 
