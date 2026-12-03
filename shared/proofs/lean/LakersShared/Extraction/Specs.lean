@@ -1158,14 +1158,42 @@ def conn_id.ConnId.classify.spec (self : conn_id.ConnId) : Prop :=
   ⦃ ⇓ res => ⌜ (conn_id.ConnId.classify.post self res).holds ⌝ ⦄
 
 
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_decoder::pre]:
+    Source: 'shared/src/conn_id.rs', lines 101:4-101:45 -/
+@[reducible]
+def conn_id.ConnId.from_decoder.pre
+  (decoder : cbor_decoder.CBORDecoder) : RustM Bool := do
+  cbor_decoder.CBORDecoder.invariant decoder
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_decoder::post]:
+    Source: 'shared/src/conn_id.rs', lines 102:4-102:56 -/
+@[reducible]
+def conn_id.ConnId.from_decoder.post
+  (decoder : cbor_decoder.CBORDecoder)
+  (p : ((core.result.Result conn_id.ConnId cbor_decoder.CBORError) ×
+  cbor_decoder.CBORDecoder)) :
+  RustM Bool
+  := do
+  let (_, c) := p
+  cbor_decoder.CBORDecoder.invariant c
+
+def conn_id.ConnId.from_decoder.spec (decoder : cbor_decoder.CBORDecoder)
+  : Prop :=
+  (conn_id.ConnId.from_decoder.pre decoder).holds →
+  ⦃ ⌜ True ⌝ ⦄
+  conn_id.ConnId.from_decoder decoder
+  ⦃ ⇓ res => ⌜ (conn_id.ConnId.from_decoder.post decoder res).holds ⌝
+  ⦄
+
+
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::as_slice::pre]:
-    Source: 'shared/src/conn_id.rs', lines 114:4-114:42 -/
+    Source: 'shared/src/conn_id.rs', lines 116:4-116:42 -/
 @[reducible]
 def conn_id.ConnId.as_slice.pre (self_ : conn_id.ConnId) : RustM Bool := do
   conn_id.ConnId.invariant self_
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::as_slice::post]:
-    Source: 'shared/src/conn_id.rs', lines 115:4-115:33 -/
+    Source: 'shared/src/conn_id.rs', lines 117:4-117:33 -/
 @[reducible]
 def conn_id.ConnId.as_slice.post
   (self_ : conn_id.ConnId) (s : Slice Std.U8) : RustM Bool := do
@@ -1179,13 +1207,13 @@ def conn_id.ConnId.as_slice.spec (self : conn_id.ConnId) : Prop :=
 
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::as_cbor::pre]:
-    Source: 'shared/src/conn_id.rs', lines 141:4-141:42 -/
+    Source: 'shared/src/conn_id.rs', lines 143:4-143:42 -/
 @[reducible]
 def conn_id.ConnId.as_cbor.pre (self_ : conn_id.ConnId) : RustM Bool := do
   conn_id.ConnId.invariant self_
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::as_cbor::post]:
-    Source: 'shared/src/conn_id.rs', lines 142:4-142:33 -/
+    Source: 'shared/src/conn_id.rs', lines 144:4-144:33 -/
 @[reducible]
 def conn_id.ConnId.as_cbor.post
   (self_ : conn_id.ConnId) (s : Slice Std.U8) : RustM Bool := do
@@ -1199,7 +1227,7 @@ def conn_id.ConnId.as_cbor.spec (self : conn_id.ConnId) : Prop :=
 
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice::post]:
-    Source: 'shared/src/conn_id.rs', lines 161:4-164:7 -/
+    Source: 'shared/src/conn_id.rs', lines 163:4-166:7 -/
 @[reducible]
 def conn_id.ConnId.from_slice.post
   (input : Slice Std.U8) (r : core.option.Option conn_id.ConnId) :

@@ -559,6 +559,14 @@ def conn_id.ConnId.classify
   | core.option.Option.None => fail panic
   | core.option.Option.Some t => ok t
 
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::invariant]:
+    Source: 'shared/src/lib.rs', lines 1006:8-1008:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.invariant
+  (self : cbor_decoder.CBORDecoder) : RustM Bool := do
+  let i ← core.slice.Slice.len self.buf
+  ok (self.pos <= i)
+
 /-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::current]:
     Source: 'shared/src/lib.rs', lines 1071:8-1077:9
     Visibility: public -/
@@ -598,7 +606,7 @@ def cbor_decoder.CBORDecoder.read_slice
       ok (core.result.Result.Ok b, { self with pos := «end» })
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_decoder]:
-    Source: 'shared/src/conn_id.rs', lines 101:4-111:5
+    Source: 'shared/src/conn_id.rs', lines 103:4-113:5
     Visibility: public -/
 def conn_id.ConnId.from_decoder
   (decoder : cbor_decoder.CBORDecoder) :
@@ -655,7 +663,7 @@ def conn_id.ConnId.from_decoder
     ok (r1, decoder)
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::as_slice]:
-    Source: 'shared/src/conn_id.rs', lines 116:4-121:5
+    Source: 'shared/src/conn_id.rs', lines 118:4-123:5
     Visibility: public -/
 def conn_id.ConnId.as_slice
   (self : conn_id.ConnId) : RustM (Slice Std.U8) := do
@@ -675,7 +683,7 @@ def conn_id.ConnId.as_slice
       Std.U8)) self { start := 1#usize, «end» := i1 }
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::as_cbor]:
-    Source: 'shared/src/conn_id.rs', lines 143:4-145:5
+    Source: 'shared/src/conn_id.rs', lines 145:4-147:5
     Visibility: public -/
 def conn_id.ConnId.as_cbor (self : conn_id.ConnId) : RustM (Slice Std.U8) := do
   let cit ← conn_id.ConnId.classify self
@@ -685,7 +693,7 @@ def conn_id.ConnId.as_cbor (self : conn_id.ConnId) : RustM (Slice Std.U8) := do
     Std.U8)) self { «end» := i }
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice]: loop body 0:
-    Source: 'shared/src/conn_id.rs', lines 181:16-184:17
+    Source: 'shared/src/conn_id.rs', lines 183:16-186:17
     Visibility: public -/
 @[rust_loop_body]
 def conn_id.ConnId.from_slice_loop0.body
@@ -704,7 +712,7 @@ def conn_id.ConnId.from_slice_loop0.body
   else ok (done s)
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice]: loop 0:
-    Source: 'shared/src/conn_id.rs', lines 181:16-184:17
+    Source: 'shared/src/conn_id.rs', lines 183:16-186:17
     Visibility: public -/
 @[rust_loop]
 def conn_id.ConnId.from_slice_loop0
@@ -716,7 +724,7 @@ def conn_id.ConnId.from_slice_loop0
     (s, i)
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice]: loop body 1:
-    Source: 'shared/src/conn_id.rs', lines 181:16-184:17
+    Source: 'shared/src/conn_id.rs', lines 183:16-186:17
     Visibility: public -/
 @[rust_loop_body]
 def conn_id.ConnId.from_slice_loop1.body
@@ -735,7 +743,7 @@ def conn_id.ConnId.from_slice_loop1.body
   else ok (done s)
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice]: loop 1:
-    Source: 'shared/src/conn_id.rs', lines 181:16-184:17
+    Source: 'shared/src/conn_id.rs', lines 183:16-186:17
     Visibility: public -/
 @[rust_loop]
 def conn_id.ConnId.from_slice_loop1
@@ -747,7 +755,7 @@ def conn_id.ConnId.from_slice_loop1
     (s, i)
 
 /-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnId}::from_slice]:
-    Source: 'shared/src/conn_id.rs', lines 165:4-188:5
+    Source: 'shared/src/conn_id.rs', lines 167:4-190:5
     Visibility: public -/
 def conn_id.ConnId.from_slice
   (input : Slice Std.U8) : RustM (core.option.Option conn_id.ConnId) := do
@@ -1172,14 +1180,6 @@ impl_def cbor_decoder.CBORDecoder.Insts.CoreCloneClone : core.clone.Clone
   clone_from := core.clone.Clone.clone_from.default
     cbor_decoder.CBORDecoder.Insts.CoreCloneClone
 }
-
-/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::invariant]:
-    Source: 'shared/src/lib.rs', lines 1006:8-1008:9
-    Visibility: public -/
-def cbor_decoder.CBORDecoder.invariant
-  (self : cbor_decoder.CBORDecoder) : RustM Bool := do
-  let i ← core.slice.Slice.len self.buf
-  ok (self.pos <= i)
 
 /-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::new]:
     Source: 'shared/src/lib.rs', lines 1011:8-1013:9

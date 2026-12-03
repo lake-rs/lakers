@@ -319,6 +319,12 @@ theorem conn_id.ConnId.classify.spec.proof (self : conn_id.ConnId) :
   := by sorry
 
 @[spec]
+theorem conn_id.ConnId.from_decoder.spec.proof
+  (decoder : cbor_decoder.CBORDecoder) :
+  conn_id.ConnId.from_decoder.spec decoder
+  := by sorry
+
+@[spec]
 theorem conn_id.ConnId.as_slice.spec.proof (self : conn_id.ConnId) :
   conn_id.ConnId.as_slice.spec self
   := by sorry
