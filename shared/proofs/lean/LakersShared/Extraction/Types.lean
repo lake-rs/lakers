@@ -62,7 +62,7 @@ inductive error.LAKEError where
 | AccessDenied : error.LAKEError
 
 /-- [lakers_shared::error::ErrCode]
-    Source: 'shared/src/error.rs', lines 75:0-75:28
+    Source: 'shared/src/error.rs', lines 77:0-77:28
     Visibility: public -/
 @[reducible]
 def error.ErrCode := Std.I16

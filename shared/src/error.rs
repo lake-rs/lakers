@@ -35,6 +35,7 @@ pub enum LAKEError {
     AccessDenied,
 }
 
+#[hax_lib::attributes]
 impl LAKEError {
     /// The ERR_CODE corresponding to the error
     ///
@@ -49,6 +50,7 @@ impl LAKEError {
     /// is needed, which may or may not be available with the LAKEError alone.
     ///
     /// TODO: Evolve the LAKEError type such that all information needed is available.
+    #[hax_lib::ensures(|_| true)]
     pub fn err_code(&self) -> ErrCode {
         use LAKEError::*;
         match self {
