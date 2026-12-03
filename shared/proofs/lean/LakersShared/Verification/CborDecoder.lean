@@ -381,6 +381,30 @@ theorem cbor_decoder.CBORDecoder.current.spec.proof
   hax_mvcgen [core.slice.Slice.get, core.Usize.Insts.CoreSliceIndexSliceIndexSliceT.get]
   all_goals grind
 
+theorem cbor_decoder.CBORDecoder.type_of.spec.proof (b : Std.U8) :
+  cbor_decoder.CBORDecoder.type_of.spec b
+  := by
+  unfold cbor_decoder.CBORDecoder.type_of.spec cbor_decoder.CBORDecoder.type_of
+  hax_mvcgen
+
+theorem cbor_decoder.CBORDecoder.info_of.spec.proof (b : Std.U8) :
+  cbor_decoder.CBORDecoder.info_of.spec b
+  := by
+  unfold cbor_decoder.CBORDecoder.info_of.spec cbor_decoder.CBORDecoder.info_of
+  hax_mvcgen
+
+theorem cbor_decoder.CBORDecoder.is_u8.spec.proof (byte : Std.U8) :
+  cbor_decoder.CBORDecoder.is_u8.spec byte
+  := by
+  unfold cbor_decoder.CBORDecoder.is_u8.spec cbor_decoder.CBORDecoder.is_u8
+  hax_mvcgen
+
+theorem cbor_decoder.CBORDecoder.is_i8.spec.proof (byte : Std.U8) :
+  cbor_decoder.CBORDecoder.is_i8.spec byte
+  := by
+  unfold cbor_decoder.CBORDecoder.is_i8.spec cbor_decoder.CBORDecoder.is_i8
+  hax_mvcgen
+
 theorem cbor_decoder.CBORDecoder.read.spec.proof
   (self : cbor_decoder.CBORDecoder) : cbor_decoder.CBORDecoder.read.spec self
   := by
