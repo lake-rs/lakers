@@ -303,4 +303,14 @@ theorem conn_id.ConnIdType.length.spec.proof (self : conn_id.ConnIdType) :
   conn_id.ConnIdType.length.spec self
   := by sorry
 
+@[spec]
+theorem conn_id.ConnId.invariant.spec.proof (self : conn_id.ConnId) :
+  conn_id.ConnId.invariant.spec self
+  := by sorry
+
+@[spec]
+theorem conn_id.ConnId.from_int_raw.spec.proof (raw : Std.U8) :
+  conn_id.ConnId.from_int_raw.spec raw
+  := by sorry
+
 end lakers_shared

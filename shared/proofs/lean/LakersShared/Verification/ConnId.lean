@@ -42,4 +42,20 @@ theorem conn_id.ConnIdType.length.spec.proof (self : conn_id.ConnIdType) :
   hax_mvcgen
   all_goals scalar_tac
 
+theorem conn_id.ConnId.invariant.spec.proof (self : conn_id.ConnId) :
+  conn_id.ConnId.invariant.spec self
+  := by
+  unfold conn_id.ConnId.invariant.spec conn_id.ConnId.invariant
+  hax_mvcgen [conn_id.ConnIdType.classify, conn_id.ConnIdType.length]
+  all_goals first | grind | scalar_tac
+
+theorem conn_id.ConnId.from_int_raw.spec.proof (raw : Std.U8) :
+  conn_id.ConnId.from_int_raw.spec raw
+  := by
+  unfold conn_id.ConnId.from_int_raw.spec conn_id.ConnId.from_int_raw
+  intro hpre
+  hax_mvcgen [conn_id.ConnId.invariant, conn_id.ConnIdType.classify, conn_id.ConnIdType.length,
+    consts.MAX_CONNID_ENCODED_LEN]
+  all_goals grind
+
 end lakers_shared
