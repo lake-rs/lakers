@@ -293,4 +293,14 @@ theorem cbor_decoder.CBORDecoder.any_as_encoded.spec.proof
   cbor_decoder.CBORDecoder.any_as_encoded.spec self
   := by sorry
 
+@[spec]
+theorem conn_id.ConnIdType.classify.spec.proof (byte : Std.U8) :
+  conn_id.ConnIdType.classify.spec byte
+  := by sorry
+
+@[spec]
+theorem conn_id.ConnIdType.length.spec.proof (self : conn_id.ConnIdType) :
+  conn_id.ConnIdType.length.spec self
+  := by sorry
+
 end lakers_shared

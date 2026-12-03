@@ -1072,4 +1072,32 @@ def cbor_decoder.CBORDecoder.any_as_encoded.spec
   ⦃ ⇓ res =>
   ⌜ (cbor_decoder.CBORDecoder.any_as_encoded.post self res).holds ⌝ ⦄
 
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnIdType}::classify::post]:
+    Source: 'shared/src/conn_id.rs', lines 34:4-34:33 -/
+@[reducible]
+def conn_id.ConnIdType.classify.post
+  (byte : Std.U8) (o : core.option.Option conn_id.ConnIdType) :
+  RustM Bool
+  := do
+  ok true
+
+def conn_id.ConnIdType.classify.spec (byte : Std.U8) : Prop :=
+  ⦃ ⌜ True ⌝ ⦄
+  conn_id.ConnIdType.classify byte
+  ⦃ ⇓ res => ⌜ (conn_id.ConnIdType.classify.post byte res).holds ⌝ ⦄
+
+
+/-- [lakers_shared::conn_id::{lakers_shared::conn_id::ConnIdType}::length::post]:
+    Source: 'shared/src/conn_id.rs', lines 45:4-45:33 -/
+@[reducible]
+def conn_id.ConnIdType.length.post
+  (self_ : conn_id.ConnIdType) (i : Std.Usize) : RustM Bool := do
+  ok true
+
+def conn_id.ConnIdType.length.spec (self : conn_id.ConnIdType) : Prop :=
+  ⦃ ⌜ True ⌝ ⦄
+  conn_id.ConnIdType.length self
+  ⦃ ⇓ res => ⌜ (conn_id.ConnIdType.length.post self res).holds ⌝ ⦄
+
 end lakers_shared
