@@ -41,4 +41,10 @@ structure buffer.LakeBuffer (N : Std.Usize) where
   content : Array Std.U8 N
   len : Std.Usize
 
+/-- [lakers_shared::psk::BufferPsk]
+    Source: 'shared/src/psk.rs', lines 25:0-27:1
+    Visibility: public -/
+structure psk.BufferPsk where
+  inner : buffer.LakeBuffer 32#usize
+
 end lakers_shared
