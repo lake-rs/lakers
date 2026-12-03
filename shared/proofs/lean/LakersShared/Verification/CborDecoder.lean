@@ -343,6 +343,44 @@ theorem cbor_decoder.CBORDecoder.new.spec.proof (bytes : Slice Std.U8) :
   unfold cbor_decoder.CBORDecoder.new.spec cbor_decoder.CBORDecoder.new
   hax_mvcgen [cbor_decoder.CBORDecoder.invariant]
 
+theorem cbor_decoder.CBORDecoder.position.spec.proof
+  (self : cbor_decoder.CBORDecoder) :
+  cbor_decoder.CBORDecoder.position.spec self
+  := by
+  unfold cbor_decoder.CBORDecoder.position.spec cbor_decoder.CBORDecoder.position
+  hax_mvcgen
+
+theorem cbor_decoder.CBORDecoder.finished.spec.proof
+  (self : cbor_decoder.CBORDecoder) :
+  cbor_decoder.CBORDecoder.finished.spec self
+  := by
+  unfold cbor_decoder.CBORDecoder.finished.spec cbor_decoder.CBORDecoder.finished
+  hax_mvcgen [core.slice.Slice.len]
+
+theorem cbor_decoder.CBORDecoder.ensure_finished.spec.proof
+  (self : cbor_decoder.CBORDecoder) :
+  cbor_decoder.CBORDecoder.ensure_finished.spec self
+  := by
+  unfold cbor_decoder.CBORDecoder.ensure_finished.spec cbor_decoder.CBORDecoder.ensure_finished
+  hax_mvcgen [cbor_decoder.CBORDecoder.finished, core.slice.Slice.len]
+
+theorem cbor_decoder.CBORDecoder.remaining_buffer.spec.proof
+  (self : cbor_decoder.CBORDecoder) :
+  cbor_decoder.CBORDecoder.remaining_buffer.spec self
+  := by
+  unfold cbor_decoder.CBORDecoder.remaining_buffer.spec cbor_decoder.CBORDecoder.remaining_buffer
+  hax_mvcgen [core.slice.Slice.get,
+    core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexSliceSlice.get]
+  all_goals grind
+
+theorem cbor_decoder.CBORDecoder.current.spec.proof
+  (self : cbor_decoder.CBORDecoder) :
+  cbor_decoder.CBORDecoder.current.spec self
+  := by
+  unfold cbor_decoder.CBORDecoder.current.spec cbor_decoder.CBORDecoder.current
+  hax_mvcgen [core.slice.Slice.get, core.Usize.Insts.CoreSliceIndexSliceIndexSliceT.get]
+  all_goals grind
+
 theorem cbor_decoder.CBORDecoder.read.spec.proof
   (self : cbor_decoder.CBORDecoder) : cbor_decoder.CBORDecoder.read.spec self
   := by

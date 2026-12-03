@@ -1270,14 +1270,17 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::ensures(|_| true)]
         pub fn position(&self) -> usize {
             self.pos
         }
 
+        #[hax_lib::ensures(|_| true)]
         pub fn finished(&self) -> bool {
             self.pos == self.buf.len()
         }
 
+        #[hax_lib::ensures(|_| true)]
         pub fn ensure_finished(&self) -> Result<(), CBORError> {
             if self.finished() {
                 Ok(())
@@ -1286,6 +1289,7 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::ensures(|_| true)]
         pub fn remaining_buffer(&self) -> Result<&[u8], CBORError> {
             if let Some(buffer) = self.buf.get(self.pos..) {
                 Ok(buffer)
@@ -1294,6 +1298,7 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::ensures(|_| true)]
         /// Get the byte at the current position.
         pub fn current(&self) -> Result<u8, CBORError> {
             if let Some(b) = self.buf.get(self.pos) {
