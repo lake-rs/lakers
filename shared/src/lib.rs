@@ -1499,21 +1499,25 @@ mod cbor_decoder {
         }
 
         /// Get the major type info of the given byte (highest 3 bits).
+        #[hax_lib::ensures(|_| true)]
         pub fn type_of(b: u8) -> u8 {
             b & 0b111_00000
         }
 
         /// Get the additionl type info of the given byte (lowest 5 bits).
+        #[hax_lib::ensures(|_| true)]
         pub fn info_of(b: u8) -> u8 {
             b & 0b000_11111
         }
 
         /// Check for: an unsigned integer encoded as a single byte
+        #[hax_lib::ensures(|_| true)]
         pub fn is_u8(byte: u8) -> bool {
             byte >= CBOR_UINT_1BYTE_START && byte <= CBOR_UINT_1BYTE_END
         }
 
         /// Check for: a negative integer encoded as a single byte
+        #[hax_lib::ensures(|_| true)]
         pub fn is_i8(byte: u8) -> bool {
             byte >= CBOR_NEG_INT_1BYTE_START && byte <= CBOR_NEG_INT_1BYTE_END
         }

@@ -1039,13 +1039,13 @@ def cbor_decoder.CBORDecoder.i8
     ok (r1, self1)
 
 /-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::info_of]:
-    Source: 'shared/src/lib.rs', lines 1434:8-1436:9
+    Source: 'shared/src/lib.rs', lines 1436:8-1438:9
     Visibility: public -/
 def cbor_decoder.CBORDecoder.info_of (b : Std.U8) : RustM Std.U8 := do
   ok (b &&& 31#u8)
 
 /-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::type_of]:
-    Source: 'shared/src/lib.rs', lines 1429:8-1431:9
+    Source: 'shared/src/lib.rs', lines 1430:8-1432:9
     Visibility: public -/
 def cbor_decoder.CBORDecoder.type_of (b : Std.U8) : RustM Std.U8 := do
   ok (b &&& 224#u8)
@@ -1556,7 +1556,7 @@ def cbor_decoder.CBORDecoder.map
     ok (r1, self1)
 
 /-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::is_u8]:
-    Source: 'shared/src/lib.rs', lines 1439:8-1441:9
+    Source: 'shared/src/lib.rs', lines 1442:8-1444:9
     Visibility: public -/
 def cbor_decoder.CBORDecoder.is_u8 (byte : Std.U8) : RustM Bool := do
   if byte >= consts.CBOR_UINT_1BYTE_START
@@ -1564,7 +1564,7 @@ def cbor_decoder.CBORDecoder.is_u8 (byte : Std.U8) : RustM Bool := do
   else ok false
 
 /-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::is_i8]:
-    Source: 'shared/src/lib.rs', lines 1444:8-1446:9
+    Source: 'shared/src/lib.rs', lines 1448:8-1450:9
     Visibility: public -/
 def cbor_decoder.CBORDecoder.is_i8 (byte : Std.U8) : RustM Bool := do
   if byte >= consts.CBOR_NEG_INT_1BYTE_START
@@ -1572,7 +1572,7 @@ def cbor_decoder.CBORDecoder.is_i8 (byte : Std.U8) : RustM Bool := do
   else ok false
 
 /-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded::{impl core::ops::function::FnOnce<(u16,), core::option::Option<u16>> for lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded::{closure}<'a, '_1, '_2>}::call_once]:
-    Source: 'shared/src/lib.rs', lines 1495:42-1495:86 -/
+    Source: 'shared/src/lib.rs', lines 1499:42-1499:86 -/
 def
   cbor_decoder.CBORDecoder.any_as_encoded.closure.Insts.CoreOpsFunctionFnOnceTupleU16OptionU16.call_once
   (c : cbor_decoder.CBORDecoder.any_as_encoded.closure) (tupled_args : Std.U16)
@@ -1582,7 +1582,7 @@ def
   core.num.U16.checked_add c tupled_args
 
 /-- Trait implementation: [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded::{impl core::ops::function::FnOnce<(u16,), core::option::Option<u16>> for lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded::{closure}<'a, '_1, '_2>}]
-    Source: 'shared/src/lib.rs', lines 1495:42-1495:86 -/
+    Source: 'shared/src/lib.rs', lines 1499:42-1499:86 -/
 @[reducible]
 def
   cbor_decoder.CBORDecoder.any_as_encoded.closure.Insts.CoreOpsFunctionFnOnceTupleU16OptionU16
@@ -1593,7 +1593,7 @@ def
 }
 
 /-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded]: loop body 0:
-    Source: 'shared/src/lib.rs', lines 1:0-1504:9
+    Source: 'shared/src/lib.rs', lines 1:0-1508:9
     Visibility: public -/
 @[rust_loop_body]
 def cbor_decoder.CBORDecoder.any_as_encoded_loop.body
@@ -1712,7 +1712,7 @@ def cbor_decoder.CBORDecoder.any_as_encoded_loop.body
     else ok (cont (iter1, self, remaining_items))
 
 /-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded]: loop 0:
-    Source: 'shared/src/lib.rs', lines 1:0-1504:9
+    Source: 'shared/src/lib.rs', lines 1:0-1508:9
     Visibility: public -/
 @[rust_loop]
 def cbor_decoder.CBORDecoder.any_as_encoded_loop
@@ -1728,7 +1728,7 @@ def cbor_decoder.CBORDecoder.any_as_encoded_loop
     (iter, self, remaining_items)
 
 /-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded]:
-    Source: 'shared/src/lib.rs', lines 1455:8-1504:9
+    Source: 'shared/src/lib.rs', lines 1459:8-1508:9
     Visibility: public -/
 def cbor_decoder.CBORDecoder.any_as_encoded
   (self : cbor_decoder.CBORDecoder) :

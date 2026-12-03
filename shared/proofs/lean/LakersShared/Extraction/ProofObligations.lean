@@ -262,6 +262,26 @@ theorem cbor_decoder.CBORDecoder.as_usize.spec.proof
   := by sorry
 
 @[spec]
+theorem cbor_decoder.CBORDecoder.type_of.spec.proof (b : Std.U8) :
+  cbor_decoder.CBORDecoder.type_of.spec b
+  := by sorry
+
+@[spec]
+theorem cbor_decoder.CBORDecoder.info_of.spec.proof (b : Std.U8) :
+  cbor_decoder.CBORDecoder.info_of.spec b
+  := by sorry
+
+@[spec]
+theorem cbor_decoder.CBORDecoder.is_u8.spec.proof (byte : Std.U8) :
+  cbor_decoder.CBORDecoder.is_u8.spec byte
+  := by sorry
+
+@[spec]
+theorem cbor_decoder.CBORDecoder.is_i8.spec.proof (byte : Std.U8) :
+  cbor_decoder.CBORDecoder.is_i8.spec byte
+  := by sorry
+
+@[spec]
 theorem cbor_decoder.CBORDecoder.any_as_encoded.spec.proof
   (self : cbor_decoder.CBORDecoder) :
   cbor_decoder.CBORDecoder.any_as_encoded.spec self
