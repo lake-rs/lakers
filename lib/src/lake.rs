@@ -1038,7 +1038,7 @@ fn compute_mac_3<const N: usize>(
     cred_i: &[u8],
     ead_3: &EadItems,
 ) -> Result<[u8; N], LAKEError> {
-    const /* BUT NOT FOR HAX */ {
+    const {
         assert!(
             N == MAC_LENGTH_3 || N == MAC_LENGTH_SIG,
             "mac length must be mac_length_3 or the hash length"
@@ -1065,7 +1065,7 @@ fn compute_mac_2<const N: usize>(
     th_2: &BytesHashLen,
     ead_2: &EadItems,
 ) -> Result<[u8; N], LAKEError> {
-    const /* BUT NOT FOR HAX */ {
+    const {
         assert!(
             N == MAC_LENGTH_2 || N == MAC_LENGTH_SIG,
             "mac length must be mac_length_2 or the hash length"
