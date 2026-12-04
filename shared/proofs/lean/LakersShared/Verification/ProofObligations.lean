@@ -5,3 +5,4 @@ hax creates this file once and never modifies anything under
 about, e.g. `import LakersShared.Extraction`. -/
 import LakersShared.Verification.Buffer
 import LakersShared.Verification.Psk
+import LakersShared.Verification.Error

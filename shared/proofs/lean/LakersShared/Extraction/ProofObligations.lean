@@ -144,4 +144,9 @@ theorem psk.BufferPsk.as_slice.spec.proof (self : psk.BufferPsk) :
   psk.BufferPsk.as_slice.spec self
   := by sorry
 
+@[spec]
+theorem error.LAKEError.err_code.spec.proof (self : error.LAKEError) :
+  error.LAKEError.err_code.spec self
+  := by sorry
+
 end lakers_shared

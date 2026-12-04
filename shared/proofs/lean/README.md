@@ -23,7 +23,7 @@ Charon, Aeneas and Lean versions are pinned in the root `hax.toml`.
 From the repository root:
 
 ```
-cargo hax -C --manifest-path shared/Cargo.toml \; into lean --charon-args="--start-from crate::buffer,crate::psk"
+cargo hax -C --manifest-path shared/Cargo.toml \; into lean --charon-args="--start-from crate::buffer,crate::psk,crate::error,crate::consts"
 ```
 
 `--manifest-path` is needed because the root is a virtual workspace.

@@ -41,6 +41,32 @@ structure buffer.LakeBuffer (N : Std.Usize) where
   content : Array Std.U8 N
   len : Std.Usize
 
+/-- [lakers_shared::error::LAKEError]
+    Source: 'shared/src/error.rs', lines 3:0-36:1
+    Visibility: public -/
+@[discriminant isize]
+inductive error.LAKEError where
+| UnexpectedCredential : error.LAKEError
+| WrongCredentialType : error.LAKEError
+| MissingIdentity : error.LAKEError
+| IdentityAlreadySet : error.LAKEError
+| MacVerificationFailed : error.LAKEError
+| UnsupportedMethod : error.LAKEError
+| UnsupportedCipherSuite : error.LAKEError
+| ParsingError : error.LAKEError
+| EncodingError : error.LAKEError
+| CredentialTooLongError : error.LAKEError
+| EadLabelTooLongError : error.LAKEError
+| EadTooLongError : error.LAKEError
+| EADUnprocessable : error.LAKEError
+| AccessDenied : error.LAKEError
+
+/-- [lakers_shared::error::ErrCode]
+    Source: 'shared/src/error.rs', lines 77:0-77:28
+    Visibility: public -/
+@[reducible]
+def error.ErrCode := Std.I16
+
 /-- [lakers_shared::psk::BufferPsk]
     Source: 'shared/src/psk.rs', lines 25:0-27:1
     Visibility: public -/
