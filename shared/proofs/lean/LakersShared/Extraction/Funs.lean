@@ -776,6 +776,967 @@ def error.LAKEError.err_code
 @[global_simps, irreducible]
 def error.ErrCode.UNKNOWN_CREDENTIAL : error.ErrCode := 3#i16
 
+/-- [lakers_shared::cbor_decoder::{impl core::convert::From<lakers_shared::cbor_decoder::CBORError> for lakers_shared::error::LAKEError}::from]:
+    Source: 'shared/src/lib.rs', lines 1147:8-1151:9
+    Visibility: public -/
+def error.LAKEError.Insts.CoreConvertFromCBORError.from
+  (error1 : cbor_decoder.CBORError) : RustM error.LAKEError := do
+  ok error.LAKEError.ParsingError
+
+/-- Trait implementation: [lakers_shared::cbor_decoder::{impl core::convert::From<lakers_shared::cbor_decoder::CBORError> for lakers_shared::error::LAKEError}]
+    Source: 'shared/src/lib.rs', lines 1145:4-1152:5 -/
+@[reducible]
+def error.LAKEError.Insts.CoreConvertFromCBORError : core.convert.From
+  error.LAKEError cbor_decoder.CBORError := {
+  «from» := error.LAKEError.Insts.CoreConvertFromCBORError.from
+}
+
+/-- [lakers_shared::cbor_decoder::{impl core::clone::Clone for lakers_shared::cbor_decoder::CBORDecoder<'a>}::clone]:
+    Source: 'shared/src/lib.rs', lines 1158:20-1158:25
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.Insts.CoreCloneClone.clone
+  (self : cbor_decoder.CBORDecoder) : RustM cbor_decoder.CBORDecoder := do
+  let s ← core.Shared0T.Insts.CoreCloneClone.clone self.buf
+  let i ← core.Usize.Insts.CoreCloneClone.clone self.pos
+  ok { buf := s, pos := i }
+
+/-- Trait implementation: [lakers_shared::cbor_decoder::{impl core::clone::Clone for lakers_shared::cbor_decoder::CBORDecoder<'a>}]
+    Source: 'shared/src/lib.rs', lines 1158:20-1158:25 -/
+@[reducible]
+impl_def cbor_decoder.CBORDecoder.Insts.CoreCloneClone : core.clone.Clone
+  cbor_decoder.CBORDecoder := {
+  clone := cbor_decoder.CBORDecoder.Insts.CoreCloneClone.clone
+  clone_from := core.clone.Clone.clone_from.default
+    cbor_decoder.CBORDecoder.Insts.CoreCloneClone
+}
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::invariant]:
+    Source: 'shared/src/lib.rs', lines 1167:8-1169:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.invariant
+  (self : cbor_decoder.CBORDecoder) : RustM Bool := do
+  let i ← core.slice.Slice.len self.buf
+  ok (self.pos <= i)
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::new]:
+    Source: 'shared/src/lib.rs', lines 1172:8-1174:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.new
+  (bytes : Slice Std.U8) : RustM cbor_decoder.CBORDecoder := do
+  ok { buf := bytes, pos := 0#usize }
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::read]:
+    Source: 'shared/src/lib.rs', lines 1178:8-1185:9 -/
+def cbor_decoder.CBORDecoder.read
+  (self : cbor_decoder.CBORDecoder) :
+  RustM ((core.result.Result Std.U8 cbor_decoder.CBORError) ×
+    cbor_decoder.CBORDecoder)
+  := do
+  let o ←
+    core.slice.Slice.get (core.Usize.Insts.CoreSliceIndexSliceIndexSliceT
+      Std.U8) self.buf self.pos
+  match o with
+  | core.option.Option.None =>
+    ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self)
+  | core.option.Option.Some b =>
+    let i ← self.pos + 1#usize
+    ok (core.result.Result.Ok b, { self with pos := i })
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::read_slice]:
+    Source: 'shared/src/lib.rs', lines 1190:8-1200:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.read_slice
+  (self : cbor_decoder.CBORDecoder) (n : Std.Usize) :
+  RustM ((core.result.Result (Slice Std.U8) cbor_decoder.CBORError) ×
+    cbor_decoder.CBORDecoder)
+  := do
+  let o ← core.num.Usize.checked_add self.pos n
+  match o with
+  | core.option.Option.None =>
+    ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self)
+  | core.option.Option.Some «end» =>
+    let o1 ←
+      core.slice.Slice.get
+        (core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexSliceSlice
+        Std.U8) self.buf { start := self.pos, «end» }
+    match o1 with
+    | core.option.Option.None =>
+      ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self)
+    | core.option.Option.Some b =>
+      ok (core.result.Result.Ok b, { self with pos := «end» })
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::position]:
+    Source: 'shared/src/lib.rs', lines 1203:8-1205:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.position
+  (self : cbor_decoder.CBORDecoder) : RustM Std.Usize := do
+  ok self.pos
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::finished]:
+    Source: 'shared/src/lib.rs', lines 1208:8-1210:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.finished
+  (self : cbor_decoder.CBORDecoder) : RustM Bool := do
+  let i ← core.slice.Slice.len self.buf
+  ok (self.pos = i)
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::ensure_finished]:
+    Source: 'shared/src/lib.rs', lines 1213:8-1219:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.ensure_finished
+  (self : cbor_decoder.CBORDecoder) :
+  RustM (core.result.Result Unit cbor_decoder.CBORError)
+  := do
+  let b ← cbor_decoder.CBORDecoder.finished self
+  if b
+  then ok (core.result.Result.Ok ())
+  else ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError)
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::remaining_buffer]:
+    Source: 'shared/src/lib.rs', lines 1222:8-1228:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.remaining_buffer
+  (self : cbor_decoder.CBORDecoder) :
+  RustM (core.result.Result (Slice Std.U8) cbor_decoder.CBORError)
+  := do
+  let o ←
+    core.slice.Slice.get
+      (core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexSliceSlice
+      Std.U8) self.buf { start := self.pos }
+  match o with
+  | core.option.Option.None =>
+    ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError)
+  | core.option.Option.Some buffer1 => ok (core.result.Result.Ok buffer1)
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::current]:
+    Source: 'shared/src/lib.rs', lines 1232:8-1238:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.current
+  (self : cbor_decoder.CBORDecoder) :
+  RustM (core.result.Result Std.U8 cbor_decoder.CBORError)
+  := do
+  let o ←
+    core.slice.Slice.get (core.Usize.Insts.CoreSliceIndexSliceIndexSliceT
+      Std.U8) self.buf self.pos
+  match o with
+  | core.option.Option.None =>
+    ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError)
+  | core.option.Option.Some b => ok (core.result.Result.Ok b)
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::u8]:
+    Source: 'shared/src/lib.rs', lines 1243:8-1253:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.u8
+  (self : cbor_decoder.CBORDecoder) :
+  RustM ((core.result.Result Std.U8 cbor_decoder.CBORError) ×
+    cbor_decoder.CBORDecoder)
+  := do
+  let (r, self1) ← cbor_decoder.CBORDecoder.read self
+  let cf ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let ri ← core.ops.range.RangeInclusive.new 0#u8 23#u8
+    let b ←
+      core.ops.range.RangeInclusive.contains core.U8.Insts.CoreCmpPartialOrdU8
+        core.U8.Insts.CoreCmpPartialOrdU8 core.U8.Insts.CoreCmpPartialOrdU8 ri
+        val
+    if b
+    then ok (core.result.Result.Ok val, self1)
+    else
+      if 24#u8 = val
+      then cbor_decoder.CBORDecoder.read self1
+      else
+        ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+        Std.U8 (core.convert.From.Blanket cbor_decoder.CBORError) residual
+    ok (r1, self1)
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::i8]:
+    Source: 'shared/src/lib.rs', lines 1258:8-1281:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.i8
+  (self : cbor_decoder.CBORDecoder) :
+  RustM ((core.result.Result Std.I8 cbor_decoder.CBORError) ×
+    cbor_decoder.CBORDecoder)
+  := do
+  let (r, self1) ← cbor_decoder.CBORDecoder.read self
+  let cf ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let ri ← core.ops.range.RangeInclusive.new 0#u8 23#u8
+    let b ←
+      core.ops.range.RangeInclusive.contains core.U8.Insts.CoreCmpPartialOrdU8
+        core.U8.Insts.CoreCmpPartialOrdU8 core.U8.Insts.CoreCmpPartialOrdU8 ri
+        val
+    if b
+    then
+      let i ← lift (UScalar.hcast .I8 val)
+      ok (core.result.Result.Ok i, self1)
+    else
+      let ri1 ← core.ops.range.RangeInclusive.new 32#u8 55#u8
+      let b1 ←
+        core.ops.range.RangeInclusive.contains
+          core.U8.Insts.CoreCmpPartialOrdU8 core.U8.Insts.CoreCmpPartialOrdU8
+          core.U8.Insts.CoreCmpPartialOrdU8 ri1 val
+      if b1
+      then
+        let i ← val - 32#u8
+        let i1 ← lift (UScalar.hcast .I8 i)
+        let i2 ← (-1)#i8 - i1
+        ok (core.result.Result.Ok i2, self1)
+      else
+        if 24#u8 = val
+        then
+          let (r1, self2) ← cbor_decoder.CBORDecoder.read self1
+          let cf1 ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r1
+          match cf1 with
+          | core.ops.control_flow.ControlFlow.Continue val1 =>
+            if val1 <= 127#u8
+            then
+              let i ← lift (UScalar.hcast .I8 val1)
+              ok (core.result.Result.Ok i, self2)
+            else
+              ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError,
+                self2)
+          | core.ops.control_flow.ControlFlow.Break residual =>
+            let r2 ←
+              core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+                Std.I8 (core.convert.From.Blanket cbor_decoder.CBORError)
+                residual
+            ok (r2, self2)
+        else
+          if 56#u8 = val
+          then
+            let (r1, self2) ← cbor_decoder.CBORDecoder.read self1
+            let cf1 ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r1
+            match cf1 with
+            | core.ops.control_flow.ControlFlow.Continue val1 =>
+              if val1 <= 127#u8
+              then
+                let i ← lift (UScalar.hcast .I8 val1)
+                let i1 ← (-1)#i8 - i
+                ok (core.result.Result.Ok i1, self2)
+              else
+                ok (core.result.Result.Err
+                  cbor_decoder.CBORError.DecodingError, self2)
+            | core.ops.control_flow.ControlFlow.Break residual =>
+              let r2 ←
+                core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+                  Std.I8 (core.convert.From.Blanket cbor_decoder.CBORError)
+                  residual
+              ok (r2, self2)
+          else
+            ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError,
+              self1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+        Std.I8 (core.convert.From.Blanket cbor_decoder.CBORError) residual
+    ok (r1, self1)
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::info_of]:
+    Source: 'shared/src/lib.rs', lines 1438:8-1440:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.info_of (b : Std.U8) : RustM Std.U8 := do
+  ok (b &&& 31#u8)
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::type_of]:
+    Source: 'shared/src/lib.rs', lines 1432:8-1434:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.type_of (b : Std.U8) : RustM Std.U8 := do
+  ok (b &&& 224#u8)
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::read_major_argument16]:
+    Source: 'shared/src/lib.rs', lines 1303:8-1323:9 -/
+def cbor_decoder.CBORDecoder.read_major_argument16
+  (self : cbor_decoder.CBORDecoder) :
+  RustM ((core.result.Result (Std.U8 × Std.U16) cbor_decoder.CBORError) ×
+    cbor_decoder.CBORDecoder)
+  := do
+  let (r, self1) ← cbor_decoder.CBORDecoder.read self
+  let cf ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let info ← cbor_decoder.CBORDecoder.info_of val
+    match info with
+    | 0#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 1#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 2#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 3#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 4#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 5#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 6#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 7#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 8#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 9#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 10#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 11#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 12#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 13#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 14#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 15#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 16#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 17#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 18#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 19#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 20#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 21#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 22#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 23#uscalar =>
+      let value ←
+        core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 info
+      let i ← cbor_decoder.CBORDecoder.type_of val
+      ok (core.result.Result.Ok (i, value), self1)
+    | 24#uscalar =>
+      let (r1, self2) ← cbor_decoder.CBORDecoder.read self1
+      let cf1 ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r1
+      match cf1 with
+      | core.ops.control_flow.ControlFlow.Continue val1 =>
+        let value ←
+          core.convert.Into.Blanket.into core.U16.Insts.CoreConvertFromU8 val1
+        let i ← cbor_decoder.CBORDecoder.type_of val
+        ok (core.result.Result.Ok (i, value), self2)
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        let r2 ←
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+            (Std.U8 × Std.U16) (core.convert.From.Blanket
+            cbor_decoder.CBORError) residual
+        ok (r2, self2)
+    | 25#uscalar =>
+      let (r1, self2) ← cbor_decoder.CBORDecoder.read self1
+      let cf1 ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r1
+      match cf1 with
+      | core.ops.control_flow.ControlFlow.Continue val1 =>
+        let (r2, self3) ← cbor_decoder.CBORDecoder.read self2
+        let cf2 ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r2
+        match cf2 with
+        | core.ops.control_flow.ControlFlow.Continue val2 =>
+          let value ←
+            core.num.U16.from_be_bytes (Array.make 2#usize [ val1, val2 ])
+          let i ← cbor_decoder.CBORDecoder.type_of val
+          ok (core.result.Result.Ok (i, value), self3)
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          let r3 ←
+            core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+              (Std.U8 × Std.U16) (core.convert.From.Blanket
+              cbor_decoder.CBORError) residual
+          ok (r3, self3)
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        let r2 ←
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+            (Std.U8 × Std.U16) (core.convert.From.Blanket
+            cbor_decoder.CBORError) residual
+        ok (r2, self2)
+    | 26#uscalar =>
+      ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self1)
+    | 27#uscalar =>
+      ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self1)
+    | 28#uscalar =>
+      ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self1)
+    | 29#uscalar =>
+      ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self1)
+    | 30#uscalar =>
+      ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self1)
+    | 31#uscalar =>
+      ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self1)
+    | _ => fail panic
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+        (Std.U8 × Std.U16) (core.convert.From.Blanket cbor_decoder.CBORError)
+        residual
+    ok (r1, self1)
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::i32_limited]:
+    Source: 'shared/src/lib.rs', lines 1286:8-1294:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.i32_limited
+  (self : cbor_decoder.CBORDecoder) :
+  RustM ((core.result.Result Std.I32 cbor_decoder.CBORError) ×
+    cbor_decoder.CBORDecoder)
+  := do
+  let (r, self1) ← cbor_decoder.CBORDecoder.read_major_argument16 self
+  let cf ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (major, argument) := val
+    match major with
+    | 0#uscalar =>
+      let i ← core.I32.Insts.CoreConvertFromU16.from argument
+      ok (core.result.Result.Ok i, self1)
+    | 32#uscalar =>
+      let i ← core.I32.Insts.CoreConvertFromU16.from argument
+      let i1 ← (-1)#i32 - i
+      ok (core.result.Result.Ok i1, self1)
+    | _ =>
+      ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+        Std.I32 (core.convert.From.Blanket cbor_decoder.CBORError) residual
+    ok (r1, self1)
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::int_raw]:
+    Source: 'shared/src/lib.rs', lines 1328:8-1335:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.int_raw
+  (self : cbor_decoder.CBORDecoder) :
+  RustM ((core.result.Result Std.U8 cbor_decoder.CBORError) ×
+    cbor_decoder.CBORDecoder)
+  := do
+  let (r, self1) ← cbor_decoder.CBORDecoder.read self
+  let cf ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let ri ← core.ops.range.RangeInclusive.new 0#u8 23#u8
+    let b ←
+      core.ops.range.RangeInclusive.contains core.U8.Insts.CoreCmpPartialOrdU8
+        core.U8.Insts.CoreCmpPartialOrdU8 core.U8.Insts.CoreCmpPartialOrdU8 ri
+        val
+    if b
+    then ok (core.result.Result.Ok val, self1)
+    else
+      let ri1 ← core.ops.range.RangeInclusive.new 32#u8 55#u8
+      let b1 ←
+        core.ops.range.RangeInclusive.contains
+          core.U8.Insts.CoreCmpPartialOrdU8 core.U8.Insts.CoreCmpPartialOrdU8
+          core.U8.Insts.CoreCmpPartialOrdU8 ri1 val
+      if b1
+      then ok (core.result.Result.Ok val, self1)
+      else
+        ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+        Std.U8 (core.convert.From.Blanket cbor_decoder.CBORError) residual
+    ok (r1, self1)
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::as_usize]:
+    Source: 'shared/src/lib.rs', lines 1412:8-1428:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.as_usize
+  (self : cbor_decoder.CBORDecoder) (b : Std.U8) :
+  RustM ((core.result.Result Std.Usize cbor_decoder.CBORError) ×
+    cbor_decoder.CBORDecoder)
+  := do
+  let ri ← core.ops.range.RangeInclusive.new 0#u8 23#u8
+  let b1 ←
+    core.ops.range.RangeInclusive.contains core.U8.Insts.CoreCmpPartialOrdU8
+      core.U8.Insts.CoreCmpPartialOrdU8 core.U8.Insts.CoreCmpPartialOrdU8 ri b
+  if b1
+  then
+    let i ← core.Usize.Insts.CoreConvertFromU8.from b
+    ok (core.result.Result.Ok i, self)
+  else
+    if 24#u8 = b
+    then
+      let (r, self1) ← cbor_decoder.CBORDecoder.read self
+      let cf ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r
+      match cf with
+      | core.ops.control_flow.ControlFlow.Continue val =>
+        let i ← core.Usize.Insts.CoreConvertFromU8.from val
+        ok (core.result.Result.Ok i, self1)
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        let r1 ←
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+            Std.Usize (core.convert.From.Blanket cbor_decoder.CBORError)
+            residual
+        ok (r1, self1)
+    else
+      if 25#u8 = b
+      then
+        let (r, self1) ← cbor_decoder.CBORDecoder.read self
+        let cf ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r
+        match cf with
+        | core.ops.control_flow.ControlFlow.Continue val =>
+          let (r1, self2) ← cbor_decoder.CBORDecoder.read self1
+          let cf1 ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r1
+          match cf1 with
+          | core.ops.control_flow.ControlFlow.Continue val1 =>
+            let i ←
+              core.num.U16.from_be_bytes (Array.make 2#usize [ val, val1 ])
+            let value ← core.Usize.Insts.CoreConvertFromU16.from i
+            let i1 ← lift (UScalar.cast .Usize core.num.U8.MAX)
+            if value <= i1
+            then
+              ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError,
+                self2)
+            else ok (core.result.Result.Ok value, self2)
+          | core.ops.control_flow.ControlFlow.Break residual =>
+            let r2 ←
+              core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+                Std.Usize (core.convert.From.Blanket cbor_decoder.CBORError)
+                residual
+            ok (r2, self2)
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          let r1 ←
+            core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+              Std.Usize (core.convert.From.Blanket cbor_decoder.CBORError)
+              residual
+          ok (r1, self1)
+      else
+        ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self)
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::str]:
+    Source: 'shared/src/lib.rs', lines 1340:8-1348:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.str
+  (self : cbor_decoder.CBORDecoder) :
+  RustM ((core.result.Result (Slice Std.U8) cbor_decoder.CBORError) ×
+    cbor_decoder.CBORDecoder)
+  := do
+  let (r, self1) ← cbor_decoder.CBORDecoder.read self
+  let cf ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let i ← cbor_decoder.CBORDecoder.type_of val
+    if consts.CBOR_MAJOR_TEXT_STRING != i
+    then
+      ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self1)
+    else
+      let i1 ← cbor_decoder.CBORDecoder.info_of val
+      if i1 = 31#u8
+      then
+        ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self1)
+      else
+        let (r1, self2) ← cbor_decoder.CBORDecoder.as_usize self1 i1
+        let cf1 ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r1
+        match cf1 with
+        | core.ops.control_flow.ControlFlow.Continue val1 =>
+          cbor_decoder.CBORDecoder.read_slice self2 val1
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          let r2 ←
+            core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+              (Slice Std.U8) (core.convert.From.Blanket cbor_decoder.CBORError)
+              residual
+          ok (r2, self2)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+        (Slice Std.U8) (core.convert.From.Blanket cbor_decoder.CBORError)
+        residual
+    ok (r1, self1)
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::bytes]:
+    Source: 'shared/src/lib.rs', lines 1353:8-1361:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.bytes
+  (self : cbor_decoder.CBORDecoder) :
+  RustM ((core.result.Result (Slice Std.U8) cbor_decoder.CBORError) ×
+    cbor_decoder.CBORDecoder)
+  := do
+  let (r, self1) ← cbor_decoder.CBORDecoder.read self
+  let cf ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let i ← cbor_decoder.CBORDecoder.type_of val
+    if consts.CBOR_MAJOR_BYTE_STRING != i
+    then
+      ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self1)
+    else
+      let i1 ← cbor_decoder.CBORDecoder.info_of val
+      if i1 = 31#u8
+      then
+        ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self1)
+      else
+        let (r1, self2) ← cbor_decoder.CBORDecoder.as_usize self1 i1
+        let cf1 ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r1
+        match cf1 with
+        | core.ops.control_flow.ControlFlow.Continue val1 =>
+          cbor_decoder.CBORDecoder.read_slice self2 val1
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          let r2 ←
+            core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+              (Slice Std.U8) (core.convert.From.Blanket cbor_decoder.CBORError)
+              residual
+          ok (r2, self2)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+        (Slice Std.U8) (core.convert.From.Blanket cbor_decoder.CBORError)
+        residual
+    ok (r1, self1)
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::bytes_sized]:
+    Source: 'shared/src/lib.rs', lines 1366:8-1373:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.bytes_sized
+  (self : cbor_decoder.CBORDecoder) (expected_size : Std.Usize) :
+  RustM ((core.result.Result (Slice Std.U8) cbor_decoder.CBORError) ×
+    cbor_decoder.CBORDecoder)
+  := do
+  let (r, self1) ← cbor_decoder.CBORDecoder.bytes self
+  let cf ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let i ← core.slice.Slice.len val
+    if i = expected_size
+    then ok (core.result.Result.Ok val, self1)
+    else
+      ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+        (Slice Std.U8) (core.convert.From.Blanket cbor_decoder.CBORError)
+        residual
+    ok (r1, self1)
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::array]:
+    Source: 'shared/src/lib.rs', lines 1378:8-1388:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.array
+  (self : cbor_decoder.CBORDecoder) :
+  RustM ((core.result.Result Std.Usize cbor_decoder.CBORError) ×
+    cbor_decoder.CBORDecoder)
+  := do
+  let (r, self1) ← cbor_decoder.CBORDecoder.read self
+  let cf ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let i ← cbor_decoder.CBORDecoder.type_of val
+    if consts.CBOR_MAJOR_ARRAY != i
+    then
+      ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self1)
+    else
+      let n ← cbor_decoder.CBORDecoder.info_of val
+      match n with
+      | 31#uscalar =>
+        ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self1)
+      | _ =>
+        let (r1, self2) ← cbor_decoder.CBORDecoder.as_usize self1 n
+        let cf1 ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r1
+        match cf1 with
+        | core.ops.control_flow.ControlFlow.Continue val1 =>
+          ok (core.result.Result.Ok val1, self2)
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          let r2 ←
+            core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+              Std.Usize (core.convert.From.Blanket cbor_decoder.CBORError)
+              residual
+          ok (r2, self2)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+        Std.Usize (core.convert.From.Blanket cbor_decoder.CBORError) residual
+    ok (r1, self1)
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::map]:
+    Source: 'shared/src/lib.rs', lines 1393:8-1403:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.map
+  (self : cbor_decoder.CBORDecoder) :
+  RustM ((core.result.Result Std.Usize cbor_decoder.CBORError) ×
+    cbor_decoder.CBORDecoder)
+  := do
+  let (r, self1) ← cbor_decoder.CBORDecoder.read self
+  let cf ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let i ← cbor_decoder.CBORDecoder.type_of val
+    if consts.CBOR_MAJOR_MAP != i
+    then
+      ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self1)
+    else
+      let n ← cbor_decoder.CBORDecoder.info_of val
+      if n < 24#u8
+      then
+        let (r1, self2) ← cbor_decoder.CBORDecoder.as_usize self1 n
+        let cf1 ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r1
+        match cf1 with
+        | core.ops.control_flow.ControlFlow.Continue val1 =>
+          ok (core.result.Result.Ok val1, self2)
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          let r2 ←
+            core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+              Std.Usize (core.convert.From.Blanket cbor_decoder.CBORError)
+              residual
+          ok (r2, self2)
+      else
+        ok (core.result.Result.Err cbor_decoder.CBORError.DecodingError, self1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+        Std.Usize (core.convert.From.Blanket cbor_decoder.CBORError) residual
+    ok (r1, self1)
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::is_u8]:
+    Source: 'shared/src/lib.rs', lines 1444:8-1446:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.is_u8 (byte : Std.U8) : RustM Bool := do
+  if byte >= consts.CBOR_UINT_1BYTE_START
+  then ok (byte <= consts.CBOR_UINT_1BYTE_END)
+  else ok false
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::is_i8]:
+    Source: 'shared/src/lib.rs', lines 1450:8-1452:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.is_i8 (byte : Std.U8) : RustM Bool := do
+  if byte >= consts.CBOR_NEG_INT_1BYTE_START
+  then ok (byte <= consts.CBOR_NEG_INT_1BYTE_END)
+  else ok false
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded::{impl core::ops::function::FnOnce<(u16,), core::option::Option<u16>> for lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded::{closure}<'a, '_1, '_2>}::call_once]:
+    Source: 'shared/src/lib.rs', lines 1501:42-1501:86 -/
+def
+  cbor_decoder.CBORDecoder.any_as_encoded.closure.Insts.CoreOpsFunctionFnOnceTupleU16OptionU16.call_once
+  (c : cbor_decoder.CBORDecoder.any_as_encoded.closure) (tupled_args : Std.U16)
+  :
+  RustM (core.option.Option Std.U16)
+  := do
+  core.num.U16.checked_add c tupled_args
+
+/-- Trait implementation: [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded::{impl core::ops::function::FnOnce<(u16,), core::option::Option<u16>> for lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded::{closure}<'a, '_1, '_2>}]
+    Source: 'shared/src/lib.rs', lines 1501:42-1501:86 -/
+@[reducible]
+def
+  cbor_decoder.CBORDecoder.any_as_encoded.closure.Insts.CoreOpsFunctionFnOnceTupleU16OptionU16
+  : core.ops.function.FnOnce cbor_decoder.CBORDecoder.any_as_encoded.closure
+  Std.U16 (core.option.Option Std.U16) := {
+  call_once :=
+    cbor_decoder.CBORDecoder.any_as_encoded.closure.Insts.CoreOpsFunctionFnOnceTupleU16OptionU16.call_once
+}
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded]: loop body 0:
+    Source: 'shared/src/lib.rs', lines 1:0-1510:9
+    Visibility: public -/
+@[rust_loop_body]
+def cbor_decoder.CBORDecoder.any_as_encoded_loop.body
+  (start : Std.Usize) (iter : core.slice.iter.Iter Std.U8)
+  (self : cbor_decoder.CBORDecoder) (remaining_items : Std.U16) :
+  RustM (ControlFlow ((core.slice.iter.Iter Std.U8) × cbor_decoder.CBORDecoder
+    × Std.U16) ((core.result.Result (Slice Std.U8) cbor_decoder.CBORError) ×
+    cbor_decoder.CBORDecoder))
+  := do
+  let (o, iter1) ←
+    core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.next iter
+  match o with
+  | core.option.Option.None =>
+    let i ← cbor_decoder.CBORDecoder.position self
+    let s ←
+      core.Slice.Insts.CoreOpsIndexIndex.index
+        (core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexSliceSlice
+        Std.U8) self.buf { start, «end» := i }
+    ok (done (core.result.Result.Ok s, self))
+  | core.option.Option.Some _ =>
+    if remaining_items > 0#u16
+    then
+      let remaining_items1 ← remaining_items - 1#u16
+      let (r, self1) ← cbor_decoder.CBORDecoder.read_major_argument16 self
+      let cf ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r
+      match cf with
+      | core.ops.control_flow.ControlFlow.Continue val =>
+        let (major, argument) := val
+        match major with
+        | 0#uscalar => ok (cont (iter1, self1, remaining_items1))
+        | 32#uscalar => ok (cont (iter1, self1, remaining_items1))
+        | 224#uscalar => ok (cont (iter1, self1, remaining_items1))
+        | 192#uscalar =>
+          let o1 ← core.num.U16.checked_add remaining_items1 1#u16
+          let r1 ←
+            core.option.Option.ok_or o1 cbor_decoder.CBORError.DecodingError
+          let cf1 ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r1
+          match cf1 with
+          | core.ops.control_flow.ControlFlow.Continue val1 =>
+            ok (cont (iter1, self1, val1))
+          | core.ops.control_flow.ControlFlow.Break residual =>
+            let r2 ←
+              core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+                (Slice Std.U8) (core.convert.From.Blanket
+                cbor_decoder.CBORError) residual
+            ok (done (r2, self1))
+        | 64#uscalar =>
+          let i ←
+            core.convert.Into.Blanket.into core.Usize.Insts.CoreConvertFromU16
+              argument
+          let (r1, self2) ← cbor_decoder.CBORDecoder.read_slice self1 i
+          let cf1 ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r1
+          match cf1 with
+          | core.ops.control_flow.ControlFlow.Continue _ =>
+            ok (cont (iter1, self2, remaining_items1))
+          | core.ops.control_flow.ControlFlow.Break residual =>
+            let r2 ←
+              core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+                (Slice Std.U8) (core.convert.From.Blanket
+                cbor_decoder.CBORError) residual
+            ok (done (r2, self2))
+        | 96#uscalar =>
+          let i ←
+            core.convert.Into.Blanket.into core.Usize.Insts.CoreConvertFromU16
+              argument
+          let (r1, self2) ← cbor_decoder.CBORDecoder.read_slice self1 i
+          let cf1 ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r1
+          match cf1 with
+          | core.ops.control_flow.ControlFlow.Continue _ =>
+            ok (cont (iter1, self2, remaining_items1))
+          | core.ops.control_flow.ControlFlow.Break residual =>
+            let r2 ←
+              core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+                (Slice Std.U8) (core.convert.From.Blanket
+                cbor_decoder.CBORError) residual
+            ok (done (r2, self2))
+        | 128#uscalar =>
+          let o1 ← core.num.U16.checked_add remaining_items1 argument
+          let r1 ←
+            core.option.Option.ok_or o1 cbor_decoder.CBORError.DecodingError
+          let cf1 ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r1
+          match cf1 with
+          | core.ops.control_flow.ControlFlow.Continue val1 =>
+            ok (cont (iter1, self1, val1))
+          | core.ops.control_flow.ControlFlow.Break residual =>
+            let r2 ←
+              core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+                (Slice Std.U8) (core.convert.From.Blanket
+                cbor_decoder.CBORError) residual
+            ok (done (r2, self1))
+        | 160#uscalar =>
+          let o1 ← core.num.U16.checked_mul argument 2#u16
+          let o2 ←
+            core.option.Option.and_then
+              cbor_decoder.CBORDecoder.any_as_encoded.closure.Insts.CoreOpsFunctionFnOnceTupleU16OptionU16
+              o1 remaining_items1
+          let r1 ←
+            core.option.Option.ok_or o2 cbor_decoder.CBORError.DecodingError
+          let cf1 ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r1
+          match cf1 with
+          | core.ops.control_flow.ControlFlow.Continue val1 =>
+            ok (cont (iter1, self1, val1))
+          | core.ops.control_flow.ControlFlow.Break residual =>
+            let r2 ←
+              core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+                (Slice Std.U8) (core.convert.From.Blanket
+                cbor_decoder.CBORError) residual
+            ok (done (r2, self1))
+        | _ => fail panic
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        let r1 ←
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResultNeverE.from_residual
+            (Slice Std.U8) (core.convert.From.Blanket cbor_decoder.CBORError)
+            residual
+        ok (done (r1, self1))
+    else ok (cont (iter1, self, remaining_items))
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded]: loop 0:
+    Source: 'shared/src/lib.rs', lines 1:0-1510:9
+    Visibility: public -/
+@[rust_loop]
+def cbor_decoder.CBORDecoder.any_as_encoded_loop
+  (iter : core.slice.iter.Iter Std.U8) (self : cbor_decoder.CBORDecoder)
+  (remaining_items : Std.U16) (start : Std.Usize) :
+  RustM ((core.result.Result (Slice Std.U8) cbor_decoder.CBORError) ×
+    cbor_decoder.CBORDecoder)
+  := do
+  loop
+    (fun (iter1, self1, remaining_items1) =>
+      cbor_decoder.CBORDecoder.any_as_encoded_loop.body start iter1 self1
+      remaining_items1)
+    (iter, self, remaining_items)
+
+/-- [lakers_shared::cbor_decoder::{lakers_shared::cbor_decoder::CBORDecoder<'a>}::any_as_encoded]:
+    Source: 'shared/src/lib.rs', lines 1461:8-1510:9
+    Visibility: public -/
+def cbor_decoder.CBORDecoder.any_as_encoded
+  (self : cbor_decoder.CBORDecoder) :
+  RustM ((core.result.Result (Slice Std.U8) cbor_decoder.CBORError) ×
+    cbor_decoder.CBORDecoder)
+  := do
+  let start ← cbor_decoder.CBORDecoder.position self
+  let iter ← core.slice.Slice.iter self.buf
+  cbor_decoder.CBORDecoder.any_as_encoded_loop iter self 1#u16 start
+
 /-- [lakers_shared::psk::{impl core::clone::Clone for lakers_shared::psk::BufferPsk}::clone]:
     Source: 'shared/src/psk.rs', lines 23:9-23:14
     Visibility: public -/
