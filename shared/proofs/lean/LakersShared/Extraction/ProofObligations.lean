@@ -149,4 +149,86 @@ theorem error.LAKEError.err_code.spec.proof (self : error.LAKEError) :
   error.LAKEError.err_code.spec self
   := by sorry
 
+@[spec]
+theorem cbor_decoder.CBORDecoder.invariant.spec.proof
+  (self : cbor_decoder.CBORDecoder) :
+  cbor_decoder.CBORDecoder.invariant.spec self
+  := by sorry
+
+@[spec]
+theorem cbor_decoder.CBORDecoder.new.spec.proof (bytes : Slice Std.U8) :
+  cbor_decoder.CBORDecoder.new.spec bytes
+  := by sorry
+
+@[spec]
+theorem cbor_decoder.CBORDecoder.read.spec.proof
+  (self : cbor_decoder.CBORDecoder) : cbor_decoder.CBORDecoder.read.spec self
+  := by sorry
+
+@[spec]
+theorem cbor_decoder.CBORDecoder.read_slice.spec.proof
+  (self : cbor_decoder.CBORDecoder) (n : Std.Usize) :
+  cbor_decoder.CBORDecoder.read_slice.spec self n
+  := by sorry
+
+@[spec]
+theorem cbor_decoder.CBORDecoder.u8.spec.proof
+  (self : cbor_decoder.CBORDecoder) : cbor_decoder.CBORDecoder.u8.spec self
+  := by sorry
+
+@[spec]
+theorem cbor_decoder.CBORDecoder.i8.spec.proof
+  (self : cbor_decoder.CBORDecoder) : cbor_decoder.CBORDecoder.i8.spec self
+  := by sorry
+
+@[spec]
+theorem cbor_decoder.CBORDecoder.i32_limited.spec.proof
+  (self : cbor_decoder.CBORDecoder) :
+  cbor_decoder.CBORDecoder.i32_limited.spec self
+  := by sorry
+
+@[spec]
+theorem cbor_decoder.CBORDecoder.read_major_argument16.spec.proof
+  (self : cbor_decoder.CBORDecoder) :
+  cbor_decoder.CBORDecoder.read_major_argument16.spec self
+  := by sorry
+
+@[spec]
+theorem cbor_decoder.CBORDecoder.int_raw.spec.proof
+  (self : cbor_decoder.CBORDecoder) :
+  cbor_decoder.CBORDecoder.int_raw.spec self
+  := by sorry
+
+@[spec]
+theorem cbor_decoder.CBORDecoder.str.spec.proof
+  (self : cbor_decoder.CBORDecoder) : cbor_decoder.CBORDecoder.str.spec self
+  := by sorry
+
+@[spec]
+theorem cbor_decoder.CBORDecoder.bytes.spec.proof
+  (self : cbor_decoder.CBORDecoder) : cbor_decoder.CBORDecoder.bytes.spec self
+  := by sorry
+
+@[spec]
+theorem cbor_decoder.CBORDecoder.bytes_sized.spec.proof
+  (self : cbor_decoder.CBORDecoder) (expected_size : Std.Usize) :
+  cbor_decoder.CBORDecoder.bytes_sized.spec self expected_size
+  := by sorry
+
+@[spec]
+theorem cbor_decoder.CBORDecoder.array.spec.proof
+  (self : cbor_decoder.CBORDecoder) : cbor_decoder.CBORDecoder.array.spec self
+  := by sorry
+
+@[spec]
+theorem cbor_decoder.CBORDecoder.map.spec.proof
+  (self : cbor_decoder.CBORDecoder) : cbor_decoder.CBORDecoder.map.spec self
+  := by sorry
+
+@[spec]
+theorem cbor_decoder.CBORDecoder.as_usize.spec.proof
+  (self : cbor_decoder.CBORDecoder) (b : Std.U8) :
+  cbor_decoder.CBORDecoder.as_usize.spec self b
+  := by sorry
+
 end lakers_shared
