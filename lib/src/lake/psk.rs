@@ -152,11 +152,11 @@ pub(crate) fn i_parse_message_2_psk(
     })
 }
 
-pub(crate) fn i_verify_message_2_psk(
+pub(crate) fn i_verify_message_2_psk<K>(
     state: &ProcessingM2,
     crypto: &mut impl Cal,
     valid_cred_r: Credential,
-) -> Result<VerifiedMessage2, LAKEError> {
+) -> Result<VerifiedMessage2<K>, LAKEError> {
     let prk_3e2m = state.prk_2e;
 
     let th_3 = compute_th_3(crypto, &state.th_2, &state.plaintext_2, None);
@@ -181,8 +181,8 @@ pub(crate) fn i_verify_message_2_psk(
     })
 }
 
-pub(crate) fn i_prepare_message_3_psk(
-    state: &ProcessedM2,
+pub(crate) fn i_prepare_message_3_psk<K>(
+    state: &ProcessedM2<K>,
     crypto: &mut impl Cal,
     cred_i: Credential,
     cred_transfer: CredentialTransfer,

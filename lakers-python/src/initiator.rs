@@ -7,20 +7,17 @@ use pyo3::{prelude::*, types::PyBytes};
 use super::{ErrExt as _, StateMismatch};
 use crate::parse_credential;
 
-type Identity = InitiatorIdentity<lakers_crypto::Crypto>;
-
 /// An implementation of the LAKE protocol for the initiator side.
 #[pyclass(name = "LakeInitiator")]
 pub struct PyLakeInitiator {
     cred_i: Option<Credential>,
-    i: Option<Identity>,
     // FIXME: This does *not* get taken out, so some data stays available for longer than it needs
     // to be -- but that is apparently needed in selected_cipher_suite and
     // compute_ephemeral_secret.
     start: InitiatorStart,
     wait_m2: Option<WaitM2>,
     processing_m2: Option<ProcessingM2>,
-    processed_m2: Option<ProcessedM2>,
+    processed_m2: Option<ProcessedM2<crypto::SignSecretKeyOf<lakers_crypto::Crypto>>>,
     wait_m4: Option<WaitM4>,
     completed: Option<Completed>,
 }
@@ -57,7 +54,6 @@ impl PyLakeInitiator {
 
         Ok(Self {
             cred_i: None,
-            i: None,
             start: InitiatorStart {
                 x,
                 g_x,
@@ -171,11 +167,10 @@ impl PyLakeInitiator {
             &self.take_processing_m2()?,
             &mut default_crypto(),
             valid_cred_r,
-            &identity,
+            identity,
         )?;
         self.processed_m2 = Some(state);
         self.cred_i = Some(cred_i);
-        self.i = Some(identity);
         Ok(())
     }
 
@@ -191,15 +186,12 @@ impl PyLakeInitiator {
         ead_3: EadItems,
     ) -> PyResult<(Bound<'a, PyBytes>, Bound<'a, PyBytes>)> {
         let ead_3 = ead_3.try_into()?;
-        let mut processed_m2 = self.take_processed_m2()?;
-        let i = self.i.take().ok_or(LAKEError::MissingIdentity)?;
         let (state, message_3, prk_out) = i_prepare_message_3(
-            &mut processed_m2,
+            &mut self.take_processed_m2()?,
             &mut default_crypto(),
             // FIXME: take as reference rather than cloning
             self.cred_i.as_ref().unwrap().clone(),
             cred_transfer,
-            &i,
             &ead_3,
         )?;
         self.wait_m4 = Some(state);
@@ -384,7 +376,12 @@ impl PyLakeInitiator {
         }
     }
 
-    fn take_processed_m2(&mut self) -> Result<ProcessedM2, StateMismatch<PyLakeInitiatorSummary>> {
+    fn take_processed_m2(
+        &mut self,
+    ) -> Result<
+        ProcessedM2<crypto::SignSecretKeyOf<lakers_crypto::Crypto>>,
+        StateMismatch<PyLakeInitiatorSummary>,
+    > {
         let summary = self.summarize();
         match self.processed_m2.take() {
             Some(o) => Ok(o),

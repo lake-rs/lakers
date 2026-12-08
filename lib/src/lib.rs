@@ -54,8 +54,7 @@ pub struct LakeInitiatorProcessingM2<Crypto: Cal> {
 }
 
 pub struct LakeInitiatorProcessedM2<Crypto: Cal> {
-    state: ProcessedM2, // opaque state
-    i: Option<InitiatorIdentity<Crypto>>,
+    state: ProcessedM2<SignSecretKeyOf<Crypto>>, // opaque state
     cred_i: Option<Credential>,
     crypto: Crypto,
 }
@@ -483,7 +482,7 @@ impl<'a, Crypto: Cal> LakeInitiatorProcessingM2<Crypto> {
         cred_expected: Option<Credential>,
     ) -> Result<LakeInitiatorProcessedM2<Crypto>, LAKEError> {
         trace!("Enter verify_message_2");
-        let i = self.i.as_ref().ok_or(LAKEError::MissingIdentity)?;
+        let i = self.i.ok_or(LAKEError::MissingIdentity)?;
         let valid_cred_r = match &self.state.method_specifics {
             ProcessingM2MethodSpecifics::StatStat { id_cred_r, .. }
             | ProcessingM2MethodSpecifics::SigSig { id_cred_r, .. } => {
@@ -496,7 +495,6 @@ impl<'a, Crypto: Cal> LakeInitiatorProcessingM2<Crypto> {
         match i_verify_message_2(&self.state, &mut self.crypto, valid_cred_r, i) {
             Ok(state) => Ok(LakeInitiatorProcessedM2 {
                 state,
-                i: self.i,
                 cred_i: self.cred_i,
                 crypto: self.crypto,
             }),
@@ -522,13 +520,11 @@ impl<'a, Crypto: Cal> LakeInitiatorProcessedM2<Crypto> {
         let Some(cred_i) = self.cred_i else {
             return Err(LAKEError::MissingIdentity);
         };
-        let i = self.i.as_ref().ok_or(LAKEError::MissingIdentity)?;
         match i_prepare_message_3(
             &mut self.state,
             &mut self.crypto,
             cred_i,
             cred_transfer,
-            i,
             ead_3,
         ) {
             Ok((state, message_3, prk_out)) => Ok((

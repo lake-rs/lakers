@@ -152,11 +152,12 @@ pub(crate) fn i_parse_message_2_sig(
     })
 }
 
-pub(crate) fn i_verify_message_2_sig(
+pub(crate) fn i_verify_message_2_sig<K>(
     state: &ProcessingM2,
     crypto: &mut impl Cal,
     valid_cred_r: Credential,
-) -> Result<VerifiedMessage2, LAKEError> {
+    i: K,
+) -> Result<VerifiedMessage2<K>, LAKEError> {
     let public_key = match valid_cred_r.key {
         CredentialKey::EC2Compact(public_key) => public_key,
         // FIXME: the error is not accurate. It is a lack of agreement between peers.
@@ -207,7 +208,7 @@ pub(crate) fn i_verify_message_2_sig(
     );
 
     Ok(VerifiedMessage2 {
-        method_specifics: ProcessedM2MethodSpecifics::SigSig {},
+        method_specifics: ProcessedM2MethodSpecifics::SigSig { i },
         prk_3e2m,
         prk_4e3m: prk_3e2m,
         th_3,
@@ -215,13 +216,16 @@ pub(crate) fn i_verify_message_2_sig(
 }
 
 pub(crate) fn i_prepare_message_3_sig<C: Cal>(
-    state: &ProcessedM2,
+    state: &ProcessedM2<SignSecretKeyOf<C>>,
     crypto: &mut C,
     cred_i: Credential,
     cred_transfer: CredentialTransfer,
-    i: &SignSecretKeyOf<C>,
     ead_3: &EadItems,
 ) -> Result<PreparedMessage3, LAKEError> {
+    let i = match &state.method_specifics {
+        ProcessedM2MethodSpecifics::SigSig { i } => i,
+        _ => return Err(LAKEError::UnsupportedMethod),
+    };
     let id_cred_i = match cred_transfer {
         CredentialTransfer::ByValue => cred_i.by_value()?,
         CredentialTransfer::ByReference => cred_i.by_kid()?,

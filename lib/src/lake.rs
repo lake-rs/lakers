@@ -59,8 +59,8 @@ struct DecodedMessage2 {
     ead_2: EadItems,
 }
 #[derive(Debug)]
-struct VerifiedMessage2 {
-    method_specifics: ProcessedM2MethodSpecifics,
+struct VerifiedMessage2<K> {
+    method_specifics: ProcessedM2MethodSpecifics<K>,
     prk_3e2m: BytesHashLen,
     prk_4e3m: BytesHashLen,
     th_3: BytesHashLen,
@@ -410,18 +410,18 @@ pub fn i_verify_message_2<C: Cal>(
     state: &ProcessingM2,
     crypto: &mut C,
     valid_cred_r: Credential,
-    i: &InitiatorIdentity<C>, // I's private authentication key when required by method
-) -> Result<ProcessedM2, LAKEError> {
+    i: InitiatorIdentity<C>, // I's private authentication key when required by method
+) -> Result<ProcessedM2<SignSecretKeyOf<C>>, LAKEError> {
     // The overall verification flow is shared across methods, but `prk_3e2m`,
     // `th_3`, and `prk_4e3m` still depend on the LAKE method, so the match keeps
     // the method-specific derivation in the child modules and only shares the final
     // `ProcessedM2` assembly here.
     let verified = match (&state.method_specifics, i) {
         (ProcessingM2MethodSpecifics::StatStat { .. }, InitiatorIdentity::StatStat { i }) => {
-            i_verify_message_2_stat(state, crypto, valid_cred_r, i)?
+            i_verify_message_2_stat(state, crypto, valid_cred_r, &i)?
         }
-        (ProcessingM2MethodSpecifics::SigSig { .. }, InitiatorIdentity::SigSig { .. }) => {
-            i_verify_message_2_sig(state, crypto, valid_cred_r)?
+        (ProcessingM2MethodSpecifics::SigSig { .. }, InitiatorIdentity::SigSig { i }) => {
+            i_verify_message_2_sig(state, crypto, valid_cred_r, i)?
         }
         (ProcessingM2MethodSpecifics::Psk { .. }, InitiatorIdentity::Psk) => {
             i_verify_message_2_psk(state, crypto, valid_cred_r)?
@@ -439,24 +439,22 @@ pub fn i_verify_message_2<C: Cal>(
 }
 
 pub fn i_prepare_message_3<C: Cal>(
-    state: &ProcessedM2,
+    state: &ProcessedM2<SignSecretKeyOf<C>>,
     crypto: &mut C,
     cred_i: Credential,
     cred_transfer: CredentialTransfer,
-    i: &InitiatorIdentity<C>,
     ead_3: &EadItems,
 ) -> Result<(WaitM4, BufferMessage3, BytesHashLen), LAKEError> {
-    let prepared = match (&state.method_specifics, i) {
-        (ProcessedM2MethodSpecifics::StatStat { .. }, InitiatorIdentity::StatStat { .. }) => {
+    let prepared = match state.method_specifics {
+        ProcessedM2MethodSpecifics::StatStat { .. } => {
             i_prepare_message_3_stat(state, crypto, cred_i, cred_transfer, ead_3)?
         }
-        (ProcessedM2MethodSpecifics::SigSig { .. }, InitiatorIdentity::SigSig { i }) => {
-            i_prepare_message_3_sig(state, crypto, cred_i, cred_transfer, i, ead_3)?
+        ProcessedM2MethodSpecifics::SigSig { .. } => {
+            i_prepare_message_3_sig(state, crypto, cred_i, cred_transfer, ead_3)?
         }
-        (ProcessedM2MethodSpecifics::Psk { .. }, InitiatorIdentity::Psk) => {
+        ProcessedM2MethodSpecifics::Psk { .. } => {
             i_prepare_message_3_psk(state, crypto, cred_i, cred_transfer, ead_3)?
         }
-        _ => return Err(LAKEError::MissingIdentity),
     };
 
     let mut prk_out: BytesHashLen = Default::default();

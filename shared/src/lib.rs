@@ -424,21 +424,42 @@ pub enum ParsedMessage2Details {
     Psk {},
 }
 
-#[derive(Debug)]
 #[repr(C)]
-pub enum ProcessedM2MethodSpecifics {
+pub enum ProcessedM2MethodSpecifics<K> {
     StatStat {},
-    SigSig {},
+    SigSig { i: K },
     Psk { cred_r: Credential },
 }
 
-#[derive(Debug)]
+#[cfg(not(hax))]
+impl<K> core::fmt::Debug for ProcessedM2MethodSpecifics<K> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::StatStat {} => f.debug_struct("StatStat").finish(),
+            Self::SigSig { .. } => f.debug_struct("SigSig").finish_non_exhaustive(),
+            Self::Psk { cred_r } => f.debug_struct("Psk").field("cred_r", cred_r).finish(),
+        }
+    }
+}
+
 #[repr(C)]
-pub struct ProcessedM2 {
-    pub method_specifics: ProcessedM2MethodSpecifics,
+pub struct ProcessedM2<K> {
+    pub method_specifics: ProcessedM2MethodSpecifics<K>,
     pub prk_3e2m: BytesHashLen,
     pub prk_4e3m: BytesHashLen,
     pub th_3: BytesHashLen,
+}
+
+#[cfg(not(hax))]
+impl<K> core::fmt::Debug for ProcessedM2<K> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("ProcessedM2")
+            .field("method_specifics", &self.method_specifics)
+            .field("prk_3e2m", &self.prk_3e2m)
+            .field("prk_4e3m", &self.prk_4e3m)
+            .field("th_3", &self.th_3)
+            .finish()
+    }
 }
 #[derive(Debug)]
 pub enum ProcessingM3MethodSpecifics {

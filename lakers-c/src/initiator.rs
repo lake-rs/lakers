@@ -17,7 +17,6 @@ pub struct LakeInitiator {
     pub wait_m4: WaitM4,
     pub cred_i: *mut CredentialC,
     pub completed: Completed,
-    pub i: BytesP256ElemLen,
 }
 
 #[no_mangle]
@@ -188,16 +187,13 @@ pub unsafe extern "C" fn initiator_verify_message_2(
     };
 
     match valid_cred_r
-        .and_then(|valid_cred_r| i_verify_message_2(&state, crypto, valid_cred_r, &identity))
+        .and_then(|valid_cred_r| i_verify_message_2(&state, crypto, valid_cred_r, identity))
     {
         Ok(state) => {
             if let Err(err) = ProcessedM2C::copy_into_c(state, &mut (*initiator_c).processed_m2) {
                 return err as i8;
             }
             (*initiator_c).cred_i = cred_i;
-            if let InitiatorIdentity::StatStat { i } = identity {
-                (*initiator_c).i = i;
-            }
             0
         }
         Err(err) => err as i8,
@@ -227,21 +223,11 @@ pub unsafe extern "C" fn initiator_prepare_message_3(
         (*ead_3_c).to_rust()
     };
 
-    let identity = match (*initiator_c).start.method {
-        LAKEMethod::StatStat => InitiatorIdentity::StatStat {
-            i: (*initiator_c).i,
-        },
-        LAKEMethod::PSK => InitiatorIdentity::Psk,
-        _ => return -1,
-    };
-    (*initiator_c).i = [0; P256_ELEM_LEN];
-
     match i_prepare_message_3(
         &state,
         crypto,
         (*(*initiator_c).cred_i).to_rust(),
         cred_transfer,
-        &identity,
         &ead_3,
     ) {
         Ok((state, msg_3, prk_out)) => {
@@ -363,7 +349,6 @@ mod tests {
                 prk_out: Default::default(),
                 prk_exporter: Default::default(),
             },
-            i: Default::default(),
         }
     }
 
