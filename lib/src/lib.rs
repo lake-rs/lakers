@@ -33,29 +33,29 @@ pub use deprecated::*;
 
 /// Starting point for performing LAKE in the role of the Initiator.
 pub struct LakeInitiator<Crypto: Cal> {
-    state: InitiatorStart,                                 // opaque state
-    i: Option<InitiatorIdentity<SignSecretKeyOf<Crypto>>>, // static authentication identity of I when required by method
+    state: InitiatorStart,                // opaque state
+    i: Option<InitiatorIdentity<Crypto>>, // static authentication identity of I when required by method
     cred_i: Option<Credential>,
     crypto: Crypto,
 }
 
 pub struct LakeInitiatorWaitM2<Crypto: Cal> {
     state: WaitM2, // opaque state
-    i: Option<InitiatorIdentity<SignSecretKeyOf<Crypto>>>,
+    i: Option<InitiatorIdentity<Crypto>>,
     cred_i: Option<Credential>,
     crypto: Crypto,
 }
 
 pub struct LakeInitiatorProcessingM2<Crypto: Cal> {
     state: ProcessingM2, // opaque state
-    i: Option<InitiatorIdentity<SignSecretKeyOf<Crypto>>>,
+    i: Option<InitiatorIdentity<Crypto>>,
     cred_i: Option<Credential>,
     crypto: Crypto,
 }
 
 pub struct LakeInitiatorProcessedM2<Crypto: Cal> {
     state: ProcessedM2, // opaque state
-    i: Option<InitiatorIdentity<SignSecretKeyOf<Crypto>>>,
+    i: Option<InitiatorIdentity<Crypto>>,
     cred_i: Option<Credential>,
     crypto: Crypto,
 }
@@ -72,16 +72,16 @@ pub struct LakeInitiatorDone<Crypto: Cal> {
 
 /// Starting point for performing LAKE in the role of the Responder.
 pub struct LakeResponder<Crypto: Cal> {
-    state: ResponderStart,                         // opaque state
-    r: ResponderIdentity<SignSecretKeyOf<Crypto>>, // private authentication key of R when required by method
-    cred_r: Credential,                            // R's full credential
+    state: ResponderStart,        // opaque state
+    r: ResponderIdentity<Crypto>, // private authentication key of R when required by method
+    cred_r: Credential,           // R's full credential
     crypto: Crypto,
 }
 
 pub struct LakeResponderProcessedM1<Crypto: Cal> {
-    state: ProcessingM1,                           // opaque state
-    r: ResponderIdentity<SignSecretKeyOf<Crypto>>, // private authentication key of R when required by method
-    cred_r: Credential,                            // R's full credential
+    state: ProcessingM1,          // opaque state
+    r: ResponderIdentity<Crypto>, // private authentication key of R when required by method
+    cred_r: Credential,           // R's full credential
     crypto: Crypto,
 }
 
@@ -105,20 +105,20 @@ pub struct LakeResponderDone<Crypto: Cal> {
     crypto: Crypto,
 }
 
-pub enum ResponderIdentity<K> {
+pub enum ResponderIdentity<Crypto: Cal> {
     StatStat { r: BytesP256ElemLen },
-    SigSig { r: K },
+    SigSig { r: SignSecretKeyOf<Crypto> },
     Psk,
 }
 
-pub enum InitiatorIdentity<K> {
+pub enum InitiatorIdentity<Crypto: Cal> {
     StatStat { i: BytesP256ElemLen },
-    SigSig { i: K },
+    SigSig { i: SignSecretKeyOf<Crypto> },
     Psk,
 }
 
 #[cfg(not(hax))]
-impl<K> core::fmt::Debug for ResponderIdentity<K> {
+impl<Crypto: Cal> core::fmt::Debug for ResponderIdentity<Crypto> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::StatStat { .. } => f.debug_struct("StatStat").finish_non_exhaustive(),
@@ -129,7 +129,7 @@ impl<K> core::fmt::Debug for ResponderIdentity<K> {
 }
 
 #[cfg(not(hax))]
-impl<K> core::fmt::Debug for InitiatorIdentity<K> {
+impl<Crypto: Cal> core::fmt::Debug for InitiatorIdentity<Crypto> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::StatStat { .. } => f.debug_struct("StatStat").finish_non_exhaustive(),
@@ -173,7 +173,7 @@ impl_debug!(
 impl<Crypto: Cal> LakeResponder<Crypto> {
     pub fn new(
         mut crypto: Crypto,
-        identity: ResponderIdentity<SignSecretKeyOf<Crypto>>,
+        identity: ResponderIdentity<Crypto>,
         cred_r: Credential,
     ) -> Self {
         trace!("Initializing LakeResponder");
@@ -394,7 +394,7 @@ impl<'a, Crypto: Cal> LakeInitiator<Crypto> {
 
     pub fn set_identity(
         &mut self,
-        identity: InitiatorIdentity<SignSecretKeyOf<Crypto>>,
+        identity: InitiatorIdentity<Crypto>,
         cred_i: Credential,
     ) -> Result<(), LAKEError> {
         if self.i.is_some() || self.cred_i.is_some() {
@@ -467,7 +467,7 @@ impl<'a, Crypto: Cal> LakeInitiatorWaitM2<Crypto> {
 impl<'a, Crypto: Cal> LakeInitiatorProcessingM2<Crypto> {
     pub fn set_identity(
         &mut self,
-        identity: InitiatorIdentity<SignSecretKeyOf<Crypto>>,
+        identity: InitiatorIdentity<Crypto>,
         cred_i: Credential,
     ) -> Result<(), LAKEError> {
         if self.i.is_some() || self.cred_i.is_some() {
@@ -522,16 +522,13 @@ impl<'a, Crypto: Cal> LakeInitiatorProcessedM2<Crypto> {
         let Some(cred_i) = self.cred_i else {
             return Err(LAKEError::MissingIdentity);
         };
-        let signing_key = match &self.i {
-            Some(InitiatorIdentity::SigSig { i }) => Some(i),
-            _ => None,
-        };
+        let i = self.i.as_ref().ok_or(LAKEError::MissingIdentity)?;
         match i_prepare_message_3(
             &mut self.state,
             &mut self.crypto,
             cred_i,
             cred_transfer,
-            signing_key,
+            i,
             ead_3,
         ) {
             Ok((state, message_3, prk_out)) => Ok((
@@ -1091,11 +1088,15 @@ mod test {
 
     #[test]
     fn test_identity_debug_hides_keys() {
+        type TestCrypto = lakers_crypto::Crypto;
+        let mut crypto = default_crypto();
         let key = [0xab; P256_ELEM_LEN];
-        let r_stat = ResponderIdentity::<BytesP256ElemLen>::StatStat { r: key };
-        let r_sig = ResponderIdentity::SigSig { r: key };
-        let i_stat = InitiatorIdentity::<BytesP256ElemLen>::StatStat { i: key };
-        let i_sig = InitiatorIdentity::SigSig { i: key };
+        let mut signing_key =
+            || crypto::import_signing_key(&mut crypto, LAKESuite::CipherSuite2, &key).unwrap();
+        let r_stat = ResponderIdentity::<TestCrypto>::StatStat { r: key };
+        let r_sig = ResponderIdentity::<TestCrypto>::SigSig { r: signing_key() };
+        let i_stat = InitiatorIdentity::<TestCrypto>::StatStat { i: key };
+        let i_sig = InitiatorIdentity::<TestCrypto>::SigSig { i: signing_key() };
 
         assert_eq!(format!("{r_stat:?}"), "StatStat { .. }");
         assert_eq!(format!("{r_sig:?}"), "SigSig { .. }");

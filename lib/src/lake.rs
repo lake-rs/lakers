@@ -406,11 +406,11 @@ pub fn i_parse_message_2<'a>(
     ))
 }
 
-pub fn i_verify_message_2<K>(
+pub fn i_verify_message_2<C: Cal>(
     state: &ProcessingM2,
-    crypto: &mut impl Cal,
+    crypto: &mut C,
     valid_cred_r: Credential,
-    i: &InitiatorIdentity<K>, // I's private authentication key when required by method
+    i: &InitiatorIdentity<C>, // I's private authentication key when required by method
 ) -> Result<ProcessedM2, LAKEError> {
     // The overall verification flow is shared across methods, but `prk_3e2m`,
     // `th_3`, and `prk_4e3m` still depend on the LAKE method, so the match keeps
@@ -443,20 +443,20 @@ pub fn i_prepare_message_3<C: Cal>(
     crypto: &mut C,
     cred_i: Credential,
     cred_transfer: CredentialTransfer,
-    signing_key: Option<&SignSecretKeyOf<C>>,
+    i: &InitiatorIdentity<C>,
     ead_3: &EadItems,
 ) -> Result<(WaitM4, BufferMessage3, BytesHashLen), LAKEError> {
-    let prepared = match state.method_specifics {
-        ProcessedM2MethodSpecifics::StatStat { .. } => {
+    let prepared = match (&state.method_specifics, i) {
+        (ProcessedM2MethodSpecifics::StatStat { .. }, InitiatorIdentity::StatStat { .. }) => {
             i_prepare_message_3_stat(state, crypto, cred_i, cred_transfer, ead_3)?
         }
-        ProcessedM2MethodSpecifics::SigSig { .. } => {
-            let i = signing_key.ok_or(LAKEError::MissingIdentity)?;
+        (ProcessedM2MethodSpecifics::SigSig { .. }, InitiatorIdentity::SigSig { i }) => {
             i_prepare_message_3_sig(state, crypto, cred_i, cred_transfer, i, ead_3)?
         }
-        ProcessedM2MethodSpecifics::Psk { .. } => {
+        (ProcessedM2MethodSpecifics::Psk { .. }, InitiatorIdentity::Psk) => {
             i_prepare_message_3_psk(state, crypto, cred_i, cred_transfer, ead_3)?
         }
+        _ => return Err(LAKEError::MissingIdentity),
     };
 
     let mut prk_out: BytesHashLen = Default::default();

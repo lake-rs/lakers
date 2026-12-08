@@ -403,7 +403,7 @@ impl PyLakeResponder {
 
 fn parse_responder_identity(
     r: &[u8],
-) -> Result<ResponderIdentity<crypto::SignSecretKeyOf<lakers_crypto::Crypto>>, LAKEError> {
+) -> Result<ResponderIdentity<lakers_crypto::Crypto>, LAKEError> {
     if r.is_empty() {
         Ok(ResponderIdentity::Psk)
     } else {
