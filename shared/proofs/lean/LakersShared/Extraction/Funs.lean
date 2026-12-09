@@ -416,10 +416,365 @@ def buffer.LakeBuffer.Insts.CoreConvertTryFromShared0SliceU8Tuple (N :
     buffer.LakeBuffer.Insts.CoreConvertTryFromShared0SliceU8Tuple.try_from N
 }
 
-/-- [lakers_shared::MIN_PSK_LEN]
-    Source: 'shared/src/lib.rs', lines 134:0-134:34
+/-- [lakers_shared::consts::MAX_MESSAGE_SIZE_LEN]
+    Source: 'shared/src/consts.rs', lines 2:0-17:2
     Visibility: public -/
-@[global_simps, irreducible] def MIN_PSK_LEN : Std.Usize := 16#usize
+@[global_simps, irreducible]
+def consts.MAX_MESSAGE_SIZE_LEN : RustM Std.Usize := 128#usize + 64#usize
+
+/-- [lakers_shared::consts::ID_CRED_LEN]
+    Source: 'shared/src/consts.rs', lines 19:0-19:33
+    Visibility: public -/
+@[global_simps, irreducible] def consts.ID_CRED_LEN : Std.Usize := 4#usize
+
+/-- [lakers_shared::consts::SUITES_LEN]
+    Source: 'shared/src/consts.rs', lines 20:0-20:32
+    Visibility: public -/
+@[global_simps, irreducible] def consts.SUITES_LEN : Std.Usize := 9#usize
+
+/-- [lakers_shared::consts::SUPPORTED_SUITES_LEN]
+    Source: 'shared/src/consts.rs', lines 21:0-21:42
+    Visibility: public -/
+@[global_simps, irreducible]
+def consts.SUPPORTED_SUITES_LEN : Std.Usize := 1#usize
+
+/-- [lakers_shared::consts::LAKE_METHOD]
+    Source: 'shared/src/consts.rs', lines 22:0-22:32
+    Visibility: public -/
+@[global_simps, irreducible] def consts.LAKE_METHOD : Std.U8 := 3#u8
+
+/-- [lakers_shared::consts::P256_ELEM_LEN]
+    Source: 'shared/src/consts.rs', lines 23:0-23:36
+    Visibility: public -/
+@[global_simps, irreducible] def consts.P256_ELEM_LEN : Std.Usize := 32#usize
+
+/-- [lakers_shared::consts::SHA256_DIGEST_LEN]
+    Source: 'shared/src/consts.rs', lines 24:0-24:40
+    Visibility: public -/
+@[global_simps, irreducible]
+def consts.SHA256_DIGEST_LEN : Std.Usize := 32#usize
+
+/-- [lakers_shared::consts::AES_CCM_KEY_LEN]
+    Source: 'shared/src/consts.rs', lines 25:0-25:38
+    Visibility: public -/
+@[global_simps, irreducible] def consts.AES_CCM_KEY_LEN : Std.Usize := 16#usize
+
+/-- [lakers_shared::consts::AES_CCM_IV_LEN]
+    Source: 'shared/src/consts.rs', lines 26:0-26:37
+    Visibility: public -/
+@[global_simps, irreducible] def consts.AES_CCM_IV_LEN : Std.Usize := 13#usize
+
+/-- [lakers_shared::consts::AES_CCM_TAG_LEN]
+    Source: 'shared/src/consts.rs', lines 27:0-27:37
+    Visibility: public -/
+@[global_simps, irreducible] def consts.AES_CCM_TAG_LEN : Std.Usize := 8#usize
+
+/-- [lakers_shared::consts::MAC_LENGTH]
+    Source: 'shared/src/consts.rs', lines 28:0-28:32
+    Visibility: public -/
+@[global_simps, irreducible] def consts.MAC_LENGTH : Std.Usize := 8#usize
+
+/-- [lakers_shared::consts::MAC_LENGTH_2]
+    Source: 'shared/src/consts.rs', lines 29:0-29:43
+    Visibility: public -/
+@[global_simps, irreducible]
+def consts.MAC_LENGTH_2 : Std.Usize := consts.MAC_LENGTH
+
+/-- [lakers_shared::consts::MAC_LENGTH_3]
+    Source: 'shared/src/consts.rs', lines 30:0-30:45
+    Visibility: public -/
+@[global_simps, irreducible]
+def consts.MAC_LENGTH_3 : Std.Usize := consts.MAC_LENGTH_2
+
+/-- [lakers_shared::consts::MAC_LENGTH_SIG]
+    Source: 'shared/src/consts.rs', lines 31:0-31:52
+    Visibility: public -/
+@[global_simps, irreducible]
+def consts.MAC_LENGTH_SIG : Std.Usize := consts.SHA256_DIGEST_LEN
+
+/-- [lakers_shared::consts::MAX_SIGNATURE_LEN]
+    Source: 'shared/src/consts.rs', lines 33:0-33:40
+    Visibility: public -/
+@[global_simps, irreducible]
+def consts.MAX_SIGNATURE_LEN : Std.Usize := 64#usize
+
+/-- [lakers_shared::consts::VOUCHER_LEN]
+    Source: 'shared/src/consts.rs', lines 34:0-34:42
+    Visibility: public -/
+@[global_simps, irreducible]
+def consts.VOUCHER_LEN : Std.Usize := consts.MAC_LENGTH
+
+/-- [lakers_shared::consts::MAX_EAD_ITEMS]
+    Source: 'shared/src/consts.rs', lines 35:0-35:35
+    Visibility: public -/
+@[global_simps, irreducible] def consts.MAX_EAD_ITEMS : Std.Usize := 4#usize
+
+/-- [lakers_shared::consts::MAX_KDF_CONTEXT_LEN]
+    Source: 'shared/src/consts.rs', lines 40:0-52:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def consts.MAX_KDF_CONTEXT_LEN : Std.Usize := 256#usize
+
+/-- [lakers_shared::consts::MAX_KDF_LABEL_LEN]
+    Source: 'shared/src/consts.rs', lines 53:0-53:40
+    Visibility: public -/
+@[global_simps, irreducible]
+def consts.MAX_KDF_LABEL_LEN : Std.Usize := 15#usize
+
+/-- [lakers_shared::consts::MAX_BUFFER_LEN]
+    Source: 'shared/src/consts.rs', lines 56:0-66:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def consts.MAX_BUFFER_LEN : RustM Std.Usize := 256#usize + 64#usize
+
+/-- [lakers_shared::consts::CBOR_BYTE_STRING]
+    Source: 'shared/src/consts.rs', lines 67:0-67:40
+    Visibility: public -/
+@[global_simps, irreducible] def consts.CBOR_BYTE_STRING : Std.U8 := 88#u8
+
+/-- [lakers_shared::consts::CBOR_BYTE_STRING_2BYTE_LEN]
+    Source: 'shared/src/consts.rs', lines 68:0-68:50
+    Visibility: public -/
+@[global_simps, irreducible]
+def consts.CBOR_BYTE_STRING_2BYTE_LEN : Std.U8 := 89#u8
+
+/-- [lakers_shared::consts::CBOR_TEXT_STRING]
+    Source: 'shared/src/consts.rs', lines 69:0-69:40
+    Visibility: public -/
+@[global_simps, irreducible] def consts.CBOR_TEXT_STRING : Std.U8 := 120#u8
+
+/-- [lakers_shared::consts::CBOR_UINT_1BYTE]
+    Source: 'shared/src/consts.rs', lines 70:0-70:39
+    Visibility: public -/
+@[global_simps, irreducible] def consts.CBOR_UINT_1BYTE : Std.U8 := 24#u8
+
+/-- [lakers_shared::consts::CBOR_NEG_INT_1BYTE_START]
+    Source: 'shared/src/consts.rs', lines 71:0-71:48
+    Visibility: public -/
+@[global_simps, irreducible]
+def consts.CBOR_NEG_INT_1BYTE_START : Std.U8 := 32#u8
+
+/-- [lakers_shared::consts::CBOR_NEG_INT_1BYTE_END]
+    Source: 'shared/src/consts.rs', lines 72:0-72:46
+    Visibility: public -/
+@[global_simps, irreducible]
+def consts.CBOR_NEG_INT_1BYTE_END : Std.U8 := 55#u8
+
+/-- [lakers_shared::consts::CBOR_UINT_1BYTE_START]
+    Source: 'shared/src/consts.rs', lines 73:0-73:44
+    Visibility: public -/
+@[global_simps, irreducible] def consts.CBOR_UINT_1BYTE_START : Std.U8 := 0#u8
+
+/-- [lakers_shared::consts::CBOR_UINT_1BYTE_END]
+    Source: 'shared/src/consts.rs', lines 74:0-74:43
+    Visibility: public -/
+@[global_simps, irreducible] def consts.CBOR_UINT_1BYTE_END : Std.U8 := 23#u8
+
+/-- [lakers_shared::consts::CBOR_MAJOR_UNSIGNED]
+    Source: 'shared/src/consts.rs', lines 75:0-75:50 -/
+@[global_simps, irreducible]
+def consts.CBOR_MAJOR_UNSIGNED : RustM Std.U8 := 0#u8 <<< 5#i32
+
+/-- [lakers_shared::consts::CBOR_MAJOR_NEGATIVE]
+    Source: 'shared/src/consts.rs', lines 76:0-76:50 -/
+@[global_simps, irreducible]
+def consts.CBOR_MAJOR_NEGATIVE : RustM Std.U8 := 1#u8 <<< 5#i32
+
+/-- [lakers_shared::consts::CBOR_MAJOR_TAG]
+    Source: 'shared/src/consts.rs', lines 77:0-77:45 -/
+@[global_simps, irreducible]
+def consts.CBOR_MAJOR_TAG : RustM Std.U8 := 6#u8 <<< 5#i32
+
+/-- [lakers_shared::consts::CBOR_MAJOR_FLOATSIMPLE]
+    Source: 'shared/src/consts.rs', lines 78:0-78:53 -/
+@[global_simps, irreducible]
+def consts.CBOR_MAJOR_FLOATSIMPLE : RustM Std.U8 := 7#u8 <<< 5#i32
+
+/-- [lakers_shared::consts::CBOR_MAJOR_TEXT_STRING]
+    Source: 'shared/src/consts.rs', lines 79:0-79:46
+    Visibility: public -/
+@[global_simps, irreducible]
+def consts.CBOR_MAJOR_TEXT_STRING : Std.U8 := 96#u8
+
+/-- [lakers_shared::consts::CBOR_MAJOR_BYTE_STRING]
+    Source: 'shared/src/consts.rs', lines 80:0-80:46
+    Visibility: public -/
+@[global_simps, irreducible]
+def consts.CBOR_MAJOR_BYTE_STRING : Std.U8 := 64#u8
+
+/-- [lakers_shared::consts::CBOR_MAJOR_BYTE_STRING_MAX]
+    Source: 'shared/src/consts.rs', lines 81:0-81:50
+    Visibility: public -/
+@[global_simps, irreducible]
+def consts.CBOR_MAJOR_BYTE_STRING_MAX : Std.U8 := 87#u8
+
+/-- [lakers_shared::consts::CBOR_MAJOR_ARRAY]
+    Source: 'shared/src/consts.rs', lines 82:0-82:40
+    Visibility: public -/
+@[global_simps, irreducible] def consts.CBOR_MAJOR_ARRAY : Std.U8 := 128#u8
+
+/-- [lakers_shared::consts::CBOR_MAJOR_ARRAY_MAX]
+    Source: 'shared/src/consts.rs', lines 83:0-83:44
+    Visibility: public -/
+@[global_simps, irreducible] def consts.CBOR_MAJOR_ARRAY_MAX : Std.U8 := 151#u8
+
+/-- [lakers_shared::consts::CBOR_MAJOR_MAP]
+    Source: 'shared/src/consts.rs', lines 84:0-84:36
+    Visibility: public -/
+@[global_simps, irreducible] def consts.CBOR_MAJOR_MAP : Std.U8 := 160#u8
+
+/-- [lakers_shared::consts::MAX_INFO_LEN]
+    Source: 'shared/src/consts.rs', lines 85:0-88:6
+    Visibility: public -/
+@[global_simps, irreducible]
+def consts.MAX_INFO_LEN : RustM Std.Usize := do
+  let i ← 2#usize + consts.SHA256_DIGEST_LEN
+  let i1 ← i + 1#usize
+  let i2 ← i1 + consts.MAX_KDF_LABEL_LEN
+  let i3 ← i2 + 3#usize
+  let i4 ← i3 + consts.MAX_KDF_CONTEXT_LEN
+  i4 + 1#usize
+
+/-- [lakers_shared::consts::MAX_PSK_LEN]
+    Source: 'shared/src/consts.rs', lines 91:0-91:34
+    Visibility: public -/
+@[global_simps, irreducible] def consts.MAX_PSK_LEN : Std.Usize := 32#usize
+
+/-- [lakers_shared::consts::MIN_PSK_LEN]
+    Source: 'shared/src/consts.rs', lines 92:0-92:34
+    Visibility: public -/
+@[global_simps, irreducible] def consts.MIN_PSK_LEN : Std.Usize := 16#usize
+
+/-- [lakers_shared::consts::KCCS_LABEL]
+    Source: 'shared/src/consts.rs', lines 93:0-93:30
+    Visibility: public -/
+@[global_simps, irreducible] def consts.KCCS_LABEL : Std.U8 := 14#u8
+
+/-- [lakers_shared::consts::KCSS_LABEL]
+    Source: 'shared/src/consts.rs', lines 95:0-95:38
+    Visibility: public -/
+@[global_simps, irreducible]
+def consts.KCSS_LABEL : Std.U8 := consts.KCCS_LABEL
+
+/-- [lakers_shared::consts::KID_LABEL]
+    Source: 'shared/src/consts.rs', lines 96:0-96:28
+    Visibility: public -/
+@[global_simps, irreducible] def consts.KID_LABEL : Std.U8 := 4#u8
+
+/-- [lakers_shared::consts::ENC_STRUCTURE_LEN]
+    Source: 'shared/src/consts.rs', lines 98:0-98:63
+    Visibility: public -/
+@[global_simps, irreducible]
+def consts.ENC_STRUCTURE_LEN : RustM Std.Usize := do
+  let i ← 8#usize + 5#usize
+  i + consts.SHA256_DIGEST_LEN
+
+/-- [lakers_shared::consts::EXTERNAL_AAD_PSK_LEN]
+    Source: 'shared/src/consts.rs', lines 100:0-100:77
+    Visibility: public -/
+@[global_simps, irreducible]
+def consts.EXTERNAL_AAD_PSK_LEN : RustM Std.Usize := do
+  let i ← 1#usize + 1#usize
+  let i1 ← i + 2#usize
+  let i2 ← i1 + 32#usize
+  let i3 ← i2 + 2#usize
+  let i4 ← i3 + 38#usize
+  let i5 ← i4 + 2#usize
+  let i6 ← i5 + 38#usize
+  i6 + 1#usize
+
+/-- [lakers_shared::consts::ENC_STRUCTURE_PSK_LEN]
+    Source: 'shared/src/consts.rs', lines 99:0-99:78
+    Visibility: public -/
+@[global_simps, irreducible]
+def consts.ENC_STRUCTURE_PSK_LEN : RustM Std.Usize := do
+  let i ← 1#usize + 1#usize
+  let i1 ← i + 8#usize
+  let i2 ← i1 + 1#usize
+  let i3 ← consts.EXTERNAL_AAD_PSK_LEN
+  i2 + i3
+
+/-- [lakers_shared::consts::MAX_EAD_LEN]
+    Source: 'shared/src/consts.rs', lines 101:0-117:2
+    Visibility: public -/
+@[global_simps, irreducible] def consts.MAX_EAD_LEN : Std.Usize := 64#usize
+
+/-- [lakers_shared::consts::MAX_CONNID_ENCODED_LEN]
+    Source: 'shared/src/consts.rs', lines 126:0-130:2 -/
+@[global_simps, irreducible]
+def consts.MAX_CONNID_ENCODED_LEN : Std.Usize := 8#usize
+
+/-- Trait implementation: [lakers_shared::error::{impl core::marker::StructuralPartialEq for lakers_shared::error::LAKEError}]
+    Source: 'shared/src/error.rs', lines 1:9-1:18 -/
+@[reducible]
+def error.LAKEError.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq error.LAKEError := {
+}
+
+/-- [lakers_shared::error::{impl core::cmp::PartialEq<lakers_shared::error::LAKEError> for lakers_shared::error::LAKEError}::eq]:
+    Source: 'shared/src/error.rs', lines 1:9-1:18
+    Visibility: public -/
+def error.LAKEError.Insts.CoreCmpPartialEqLAKEError.eq
+  (self : error.LAKEError) (other : error.LAKEError) : RustM Bool := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [lakers_shared::error::{impl core::cmp::PartialEq<lakers_shared::error::LAKEError> for lakers_shared::error::LAKEError}]
+    Source: 'shared/src/error.rs', lines 1:9-1:18 -/
+@[reducible]
+impl_def error.LAKEError.Insts.CoreCmpPartialEqLAKEError : core.cmp.PartialEq
+  error.LAKEError error.LAKEError := {
+  eq := error.LAKEError.Insts.CoreCmpPartialEqLAKEError.eq
+  ne := core.cmp.PartialEq.ne.default
+    error.LAKEError.Insts.CoreCmpPartialEqLAKEError
+}
+
+/-- [lakers_shared::error::{lakers_shared::error::ErrCode}::ACCESS_DENIED]
+    Source: 'shared/src/error.rs', lines 84:4-84:50
+    Visibility: public -/
+@[global_simps, irreducible]
+def error.ErrCode.ACCESS_DENIED : error.ErrCode := 3333#i16
+
+/-- [lakers_shared::error::{lakers_shared::error::ErrCode}::WRONG_SELECTED_CIPHER_SUITE]
+    Source: 'shared/src/error.rs', lines 81:4-81:61
+    Visibility: public -/
+@[global_simps, irreducible]
+def error.ErrCode.WRONG_SELECTED_CIPHER_SUITE : error.ErrCode := 2#i16
+
+/-- [lakers_shared::error::{lakers_shared::error::ErrCode}::UNSPECIFIED]
+    Source: 'shared/src/error.rs', lines 80:4-80:45
+    Visibility: public -/
+@[global_simps, irreducible]
+def error.ErrCode.UNSPECIFIED : error.ErrCode := 1#i16
+
+/-- [lakers_shared::error::{lakers_shared::error::LAKEError}::err_code]:
+    Source: 'shared/src/error.rs', lines 54:4-72:5
+    Visibility: public -/
+def error.LAKEError.err_code
+  (self : error.LAKEError) : RustM error.ErrCode := do
+  match self with
+  | error.LAKEError.UnexpectedCredential => ok error.ErrCode.UNSPECIFIED
+  | error.LAKEError.WrongCredentialType => ok error.ErrCode.UNSPECIFIED
+  | error.LAKEError.MissingIdentity => ok error.ErrCode.UNSPECIFIED
+  | error.LAKEError.IdentityAlreadySet => ok error.ErrCode.UNSPECIFIED
+  | error.LAKEError.MacVerificationFailed => ok error.ErrCode.UNSPECIFIED
+  | error.LAKEError.UnsupportedMethod => ok error.ErrCode.UNSPECIFIED
+  | error.LAKEError.UnsupportedCipherSuite =>
+    ok error.ErrCode.WRONG_SELECTED_CIPHER_SUITE
+  | error.LAKEError.ParsingError => ok error.ErrCode.UNSPECIFIED
+  | error.LAKEError.EncodingError => ok error.ErrCode.UNSPECIFIED
+  | error.LAKEError.CredentialTooLongError => ok error.ErrCode.UNSPECIFIED
+  | error.LAKEError.EadLabelTooLongError => ok error.ErrCode.UNSPECIFIED
+  | error.LAKEError.EadTooLongError => ok error.ErrCode.UNSPECIFIED
+  | error.LAKEError.EADUnprocessable => ok error.ErrCode.UNSPECIFIED
+  | error.LAKEError.AccessDenied => ok error.ErrCode.ACCESS_DENIED
+
+/-- [lakers_shared::error::{lakers_shared::error::ErrCode}::UNKNOWN_CREDENTIAL]
+    Source: 'shared/src/error.rs', lines 82:4-82:52
+    Visibility: public -/
+@[global_simps, irreducible]
+def error.ErrCode.UNKNOWN_CREDENTIAL : error.ErrCode := 3#i16
 
 /-- [lakers_shared::psk::{impl core::clone::Clone for lakers_shared::psk::BufferPsk}::clone]:
     Source: 'shared/src/psk.rs', lines 23:9-23:14
@@ -453,7 +808,7 @@ def psk.BufferPsk.new_from_slice
   RustM (core.result.Result psk.BufferPsk buffer.LakeBufferError)
   := do
   let i ← core.slice.Slice.len slice
-  if i < MIN_PSK_LEN
+  if i < consts.MIN_PSK_LEN
   then ok (core.result.Result.Err buffer.LakeBufferError.SliceTooShort)
   else
     let r ← buffer.LakeBuffer.new_from_slice 32#usize slice

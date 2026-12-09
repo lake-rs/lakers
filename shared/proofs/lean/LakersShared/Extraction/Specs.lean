@@ -483,4 +483,17 @@ def psk.BufferPsk.as_slice.spec (self : psk.BufferPsk) : Prop :=
   psk.BufferPsk.as_slice self
   ⦃ ⇓ res => ⌜ (psk.BufferPsk.as_slice.post self res).holds ⌝ ⦄
 
+
+/-- [lakers_shared::error::{lakers_shared::error::LAKEError}::err_code::post]:
+    Source: 'shared/src/error.rs', lines 53:4-53:33 -/
+@[reducible]
+def error.LAKEError.err_code.post
+  (self_ : error.LAKEError) (ec : error.ErrCode) : RustM Bool := do
+  ok true
+
+def error.LAKEError.err_code.spec (self : error.LAKEError) : Prop :=
+  ⦃ ⌜ True ⌝ ⦄
+  error.LAKEError.err_code self
+  ⦃ ⇓ res => ⌜ (error.LAKEError.err_code.post self res).holds ⌝ ⦄
+
 end lakers_shared
