@@ -366,6 +366,8 @@ pub enum PrepareMessage2Details<'a, K> {
     Psk,
 }
 
+// Can't be derived: #[derive] would require `K: Clone`/`K: Copy`, although `&K` is always `Copy`.
+// Replace with a derive once minimal derives land.
 impl<K> Clone for PrepareMessage2Details<'_, K> {
     fn clone(&self) -> Self {
         *self
@@ -374,6 +376,7 @@ impl<K> Clone for PrepareMessage2Details<'_, K> {
 
 impl<K> Copy for PrepareMessage2Details<'_, K> {}
 
+// Hand-written so that the private key `r` is not printed.
 #[cfg(not(hax))]
 impl<K> core::fmt::Debug for PrepareMessage2Details<'_, K> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -431,6 +434,7 @@ pub enum ProcessedM2MethodSpecifics<K> {
     Psk { cred_r: Credential },
 }
 
+// Hand-written so that the private key `i` is not printed.
 #[cfg(not(hax))]
 impl<K> core::fmt::Debug for ProcessedM2MethodSpecifics<K> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -450,6 +454,8 @@ pub struct ProcessedM2<K> {
     pub th_3: BytesHashLen,
 }
 
+// Can't be derived: #[derive] would require `K: Debug`, although `ProcessedM2MethodSpecifics<K>` is
+// `Debug` for any `K`. Replace with a derive once minimal derives land.
 #[cfg(not(hax))]
 impl<K> core::fmt::Debug for ProcessedM2<K> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
