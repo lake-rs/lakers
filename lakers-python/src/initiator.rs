@@ -17,7 +17,7 @@ pub struct PyLakeInitiator {
     start: InitiatorStart,
     wait_m2: Option<WaitM2>,
     processing_m2: Option<ProcessingM2>,
-    processed_m2: Option<ProcessedM2>,
+    processed_m2: Option<ProcessedM2<lakers_crypto::Crypto>>,
     wait_m4: Option<WaitM4>,
     completed: Option<Completed>,
 }
@@ -117,7 +117,8 @@ impl PyLakeInitiator {
         let (state, c_r, details, ead_2) =
             i_parse_message_2(&self.take_wait_m2()?, &mut default_crypto(), &message_2)?;
         let id_cred_r = match details {
-            ParsedMessage2Details::StatStat { id_cred_r } => id_cred_r,
+            ParsedMessage2Details::StatStat { id_cred_r }
+            | ParsedMessage2Details::SigSig { id_cred_r } => id_cred_r,
             ParsedMessage2Details::Psk {} => IdCred::new(),
         };
         self.processing_m2 = Some(state);
@@ -375,7 +376,9 @@ impl PyLakeInitiator {
         }
     }
 
-    fn take_processed_m2(&mut self) -> Result<ProcessedM2, StateMismatch<PyLakeInitiatorSummary>> {
+    fn take_processed_m2(
+        &mut self,
+    ) -> Result<ProcessedM2<lakers_crypto::Crypto>, StateMismatch<PyLakeInitiatorSummary>> {
         let summary = self.summarize();
         match self.processed_m2.take() {
             Some(o) => Ok(o),

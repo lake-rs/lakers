@@ -21,6 +21,7 @@ pub mod crypto;
 pub use crypto::prepare_suites_i;
 #[cfg(not(hax))]
 pub use crypto::Crypto;
+use crypto::{Cal, SignSecretKeyOf};
 
 mod cred;
 pub use cred::*;
@@ -261,6 +262,7 @@ impl ConnId {
 #[repr(C)]
 #[non_exhaustive]
 pub enum LAKEMethod {
+    SigSig = 0,
     StatStat = 3,
     PSK = 4,
 }
@@ -270,6 +272,7 @@ impl TryFrom<u8> for LAKEMethod {
 
     fn try_from(value: u8) -> Result<Self, Self::Error> {
         match value {
+            0 => Ok(LAKEMethod::SigSig),
             3 => Ok(LAKEMethod::StatStat),
             4 => Ok(LAKEMethod::PSK),
             _ => Err(LAKEError::UnsupportedMethod),
@@ -283,7 +286,7 @@ impl From<LAKEMethod> for u8 {
     }
 }
 
-#[derive(PartialEq, Debug)]
+#[derive(PartialEq, Debug, Clone, Copy)]
 pub enum LAKESuite {
     CipherSuite2 = 2,
     // add others, such as:
@@ -340,6 +343,7 @@ pub struct WaitM2 {
 #[derive(Debug)]
 pub enum WaitM3MethodSpecifics {
     StatStat {},
+    SigSig {},
     Psk { cred_r: Credential },
 }
 #[derive(Debug)]
@@ -351,19 +355,58 @@ pub struct WaitM3 {
 }
 
 /// Method-specific details required to prepare LAKE message_2.
-#[derive(Copy, Clone, Debug)]
-pub enum PrepareMessage2Details<'a> {
+pub enum PrepareMessage2Details<'a, Crypto: Cal> {
     StatStat {
         r: &'a BytesP256ElemLen,
+        cred_transfer: CredentialTransfer,
+    },
+    SigSig {
+        r: &'a SignSecretKeyOf<Crypto>,
         cred_transfer: CredentialTransfer,
     },
     Psk,
 }
 
+// Can't be derived: #[derive] would require `Crypto: Clone`/`Crypto: Copy`, although the variants
+// only hold references and are always `Copy`.
+// Replace with a derive once minimal derives land.
+impl<Crypto: Cal> Clone for PrepareMessage2Details<'_, Crypto> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<Crypto: Cal> Copy for PrepareMessage2Details<'_, Crypto> {}
+
+// Hand-written so that the private key `r` is not printed.
+#[cfg(not(hax))]
+impl<Crypto: Cal> core::fmt::Debug for PrepareMessage2Details<'_, Crypto> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::StatStat { cred_transfer, .. } => f
+                .debug_struct("StatStat")
+                .field("cred_transfer", cred_transfer)
+                .finish_non_exhaustive(),
+            Self::SigSig { cred_transfer, .. } => f
+                .debug_struct("SigSig")
+                .field("cred_transfer", cred_transfer)
+                .finish_non_exhaustive(),
+            Self::Psk => f.write_str("Psk"),
+        }
+    }
+}
+
 #[derive(Debug)]
 #[repr(C)]
 pub enum ProcessingM2MethodSpecifics {
-    StatStat { mac_2: BytesMac2, id_cred_r: IdCred },
+    StatStat {
+        mac_2: BytesMac2,
+        id_cred_r: IdCred,
+    },
+    SigSig {
+        signature_2: BufferSignature,
+        id_cred_r: IdCred,
+    },
     Psk {},
 }
 #[derive(Debug)]
@@ -382,28 +425,58 @@ pub struct ProcessingM2 {
 #[derive(Debug)]
 pub enum ParsedMessage2Details {
     StatStat { id_cred_r: IdCred },
+    SigSig { id_cred_r: IdCred },
     Psk {},
 }
 
-#[derive(Debug)]
 #[repr(C)]
-pub enum ProcessedM2MethodSpecifics {
+pub enum ProcessedM2MethodSpecifics<Crypto: Cal> {
     StatStat {},
+    SigSig { i: SignSecretKeyOf<Crypto> },
     Psk { cred_r: Credential },
 }
 
-#[derive(Debug)]
+// Hand-written so that the private key `i` is not printed.
+#[cfg(not(hax))]
+impl<Crypto: Cal> core::fmt::Debug for ProcessedM2MethodSpecifics<Crypto> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::StatStat {} => f.debug_struct("StatStat").finish(),
+            Self::SigSig { .. } => f.debug_struct("SigSig").finish_non_exhaustive(),
+            Self::Psk { cred_r } => f.debug_struct("Psk").field("cred_r", cred_r).finish(),
+        }
+    }
+}
+
 #[repr(C)]
-pub struct ProcessedM2 {
-    pub method_specifics: ProcessedM2MethodSpecifics,
+pub struct ProcessedM2<Crypto: Cal> {
+    pub method_specifics: ProcessedM2MethodSpecifics<Crypto>,
     pub prk_3e2m: BytesHashLen,
     pub prk_4e3m: BytesHashLen,
     pub th_3: BytesHashLen,
+}
+
+// Can't be derived: #[derive] would require `Crypto: Debug`, although `ProcessedM2MethodSpecifics<Crypto>`
+// is `Debug` for any `Crypto`. Replace with a derive once minimal derives land.
+#[cfg(not(hax))]
+impl<Crypto: Cal> core::fmt::Debug for ProcessedM2<Crypto> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("ProcessedM2")
+            .field("method_specifics", &self.method_specifics)
+            .field("prk_3e2m", &self.prk_3e2m)
+            .field("prk_4e3m", &self.prk_4e3m)
+            .field("th_3", &self.th_3)
+            .finish()
+    }
 }
 #[derive(Debug)]
 pub enum ProcessingM3MethodSpecifics {
     StatStat {
         mac_3: BytesMac3,
+        id_cred_i: IdCred,
+    },
+    SigSig {
+        signature_3: BufferSignature,
         id_cred_i: IdCred,
     },
     Psk {

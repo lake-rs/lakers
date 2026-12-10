@@ -111,7 +111,9 @@ pub unsafe extern "C" fn initiator_parse_message_2(
 
     let result = match i_parse_message_2(&state, crypto, &(*message_2)) {
         Ok((state, c_r, _details, ead_2)) => {
-            ProcessingM2C::copy_into_c(state, &mut (*initiator_c).processing_m2);
+            if let Err(err) = ProcessingM2C::copy_into_c(state, &mut (*initiator_c).processing_m2) {
+                return err as i8;
+            }
             let c_r = c_r.as_slice();
             assert_eq!(c_r.len(), 1, "C API only supports short C_R");
             *c_r_out = c_r[0];
@@ -180,6 +182,7 @@ pub unsafe extern "C" fn initiator_verify_message_2(
         ProcessingM2MethodSpecifics::StatStat { id_cred_r, .. } => {
             lakers::credential_check_or_fetch(cred_expected, id_cred_r.clone())
         }
+        ProcessingM2MethodSpecifics::SigSig { .. } => Err(LAKEError::UnsupportedMethod),
         ProcessingM2MethodSpecifics::Psk {} => cred_expected.ok_or(LAKEError::MissingIdentity),
     };
 
@@ -187,7 +190,9 @@ pub unsafe extern "C" fn initiator_verify_message_2(
         .and_then(|valid_cred_r| i_verify_message_2(&state, crypto, valid_cred_r, identity))
     {
         Ok(state) => {
-            ProcessedM2C::copy_into_c(state, &mut (*initiator_c).processed_m2);
+            if let Err(err) = ProcessedM2C::copy_into_c(state, &mut (*initiator_c).processed_m2) {
+                return err as i8;
+            }
             (*initiator_c).cred_i = cred_i;
             0
         }
