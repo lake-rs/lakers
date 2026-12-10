@@ -146,12 +146,12 @@ impl PyLakeInitiator {
         let valid_cred_r = parse_credential(self.start.method, valid_cred_r)
             .with_cause(py, "Failed to ingest CRED_R")?;
 
-        // The initiator identity format depends on the negotiated method:
-        // stat-stat needs the static DH private key, PSK does not.
+        // The initiator identity format depends on the negotiated method: I's static DH private
+        // key when I authenticates with static DH, I's signing key when I signs, nothing for PSK.
         let identity = match self.start.method {
-            LAKEMethod::StatStat => {
+            method @ (LAKEMethod::StatStat | LAKEMethod::StatSig) => {
                 let i = i.ok_or_else(|| {
-                    PyValueError::new_err("StatStat requires initiator private key I")
+                    PyValueError::new_err(format!("{method:?} requires initiator private key I"))
                 })?;
                 InitiatorIdentity::StaticDh {
                     i: i.as_slice()

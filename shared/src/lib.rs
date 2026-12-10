@@ -264,6 +264,7 @@ impl ConnId {
 pub enum LAKEMethod {
     SigSig = 0,
     SigStat = 1,
+    StatSig = 2,
     StatStat = 3,
     PSK = 4,
 }
@@ -275,6 +276,7 @@ impl TryFrom<u8> for LAKEMethod {
         match value {
             0 => Ok(LAKEMethod::SigSig),
             1 => Ok(LAKEMethod::SigStat),
+            2 => Ok(LAKEMethod::StatSig),
             3 => Ok(LAKEMethod::StatStat),
             4 => Ok(LAKEMethod::PSK),
             _ => Err(LAKEError::UnsupportedMethod),

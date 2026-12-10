@@ -167,7 +167,7 @@ pub unsafe extern "C" fn initiator_verify_message_2(
     let state = core::ptr::read(&(*initiator_c).processing_m2).to_rust();
 
     let identity = match (*initiator_c).start.method {
-        LAKEMethod::StatStat => {
+        LAKEMethod::StatStat | LAKEMethod::StatSig => {
             if i.is_null() {
                 return -1;
             }
@@ -420,7 +420,7 @@ mod tests {
                 ResponderIdentity::Psk,
                 Credential::parse_ccs_symmetric(CRED_R_PSK.try_into().unwrap()).unwrap(),
             ),
-            LAKEMethod::SigSig => sigsig_responder(),
+            LAKEMethod::SigSig | LAKEMethod::StatSig => sigsig_responder(),
             _ => panic!("unexpected method"),
         };
 
@@ -728,16 +728,50 @@ mod tests {
     }
 
     #[test]
+    fn initiator_verify_message_2_rejects_null_i_for_statsig() {
+        let (mut initiator, message_2) = prepare_message_2_for_method(LAKEMethod::StatSig);
+        let mut ead_2_out = EadItemsC::default();
+        assert!(parse_message_2_c(
+            &mut initiator,
+            &message_2,
+            &mut ead_2_out
+        ));
+        assert!(matches!(
+            initiator.processing_m2.method_specifics.kind,
+            ProcessingM2MethodSpecificsKindC::Pm2Signature
+        ));
+        let mut cred_i_c =
+            credential_to_c(Credential::parse_ccs(CRED_I_SIGSIG.try_into().unwrap()).unwrap());
+        let mut cred_r_c =
+            credential_to_c(Credential::parse_ccs(CRED_R_STATSTAT.try_into().unwrap()).unwrap());
+
+        let rc = unsafe {
+            initiator_verify_message_2(
+                &mut initiator,
+                core::ptr::null(),
+                &mut cred_i_c,
+                &mut cred_r_c,
+            )
+        };
+        assert_eq!(rc, -1);
+    }
+
+    #[test]
     fn initiator_handshake_sigsig() {
-        signing_initiator_handshake(LAKEMethod::SigSig, sigsig_responder());
+        initiator_handshake(LAKEMethod::SigSig, sigsig_responder());
     }
 
     #[test]
     fn initiator_handshake_sigstat() {
-        signing_initiator_handshake(LAKEMethod::SigStat, statstat_responder());
+        initiator_handshake(LAKEMethod::SigStat, statstat_responder());
     }
 
-    fn signing_initiator_handshake(
+    #[test]
+    fn initiator_handshake_statsig() {
+        initiator_handshake(LAKEMethod::StatSig, sigsig_responder());
+    }
+
+    fn initiator_handshake(
         method: LAKEMethod,
         responder: lakers::LakeResponder<lakers_crypto::Crypto>,
     ) {
@@ -775,7 +809,11 @@ mod tests {
             initiator_verify_message_2(&mut initiator, &I_SIGSIG, &mut cred_i_c, &mut cred_r_c)
         };
         assert_eq!(verify_rc, 0);
-        assert_eq!(initiator.i, I_SIGSIG);
+        let stored_i = match method {
+            LAKEMethod::SigSig | LAKEMethod::SigStat => I_SIGSIG,
+            _ => [0; P256_ELEM_LEN],
+        };
+        assert_eq!(initiator.i, stored_i);
 
         let mut message_3 = LakeMessageBuffer::default();
         let mut i_prk_out = [0u8; SHA256_DIGEST_LEN];

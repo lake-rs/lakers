@@ -143,7 +143,11 @@ pub fn r_process_message_1(
         let method = LAKEMethod::try_from(method)?;
 
         match method {
-            LAKEMethod::SigSig | LAKEMethod::SigStat | LAKEMethod::StatStat | LAKEMethod::PSK => {
+            LAKEMethod::SigSig
+            | LAKEMethod::SigStat
+            | LAKEMethod::StatSig
+            | LAKEMethod::StatStat
+            | LAKEMethod::PSK => {
                 // Step 2: verify that the selected cipher suite is supported
                 if suites_i[suites_i.len() - 1] == LAKE_SUPPORTED_SUITES[0] {
                     // hash message_1 and save the hash to the state to avoid saving the whole message
@@ -211,6 +215,10 @@ pub fn r_prepare_message_2<C: Cal>(
                 &prk_2e,
             )?,
             WaitM3MethodSpecifics::Signature {},
+        ),
+        (LAKEMethod::StatSig, PrepareMessage2Details::Signature { r, cred_transfer }) => (
+            r_prepare_message_2_sig(crypto, cred_r, r, c_r, cred_transfer, ead_2, &th_2, &prk_2e)?,
+            WaitM3MethodSpecifics::StaticDh {},
         ),
         (LAKEMethod::SigSig, PrepareMessage2Details::Signature { r, cred_transfer }) => (
             r_prepare_message_2_sig(crypto, cred_r, r, c_r, cred_transfer, ead_2, &th_2, &prk_2e)?,
@@ -405,7 +413,7 @@ pub fn i_parse_message_2<'a>(
     let plaintext_2 = encrypt_decrypt_ciphertext_2(crypto, &prk_2e, &th_2, &ciphertext_2);
 
     let decoded = match state.method {
-        LAKEMethod::SigSig => i_parse_message_2_sig(&plaintext_2),
+        LAKEMethod::SigSig | LAKEMethod::StatSig => i_parse_message_2_sig(&plaintext_2),
         LAKEMethod::SigStat | LAKEMethod::StatStat => i_parse_message_2_stat(&plaintext_2),
         LAKEMethod::PSK => i_parse_message_2_psk(&plaintext_2),
         _ => Err(LAKEError::UnsupportedMethod),
@@ -443,6 +451,10 @@ pub fn i_verify_message_2<C: Cal>(
         (LAKEMethod::SigStat, InitiatorIdentity::Signature { i }) => {
             let peer = i_verify_message_2_stat(state, crypto, valid_cred_r)?;
             i_derive_prk_4e3m_sig(peer, i)
+        }
+        (LAKEMethod::StatSig, InitiatorIdentity::StaticDh { i }) => {
+            let peer = i_verify_message_2_sig(state, crypto, valid_cred_r)?;
+            i_derive_prk_4e3m_stat(state, crypto, peer, &i)
         }
         (LAKEMethod::SigSig, InitiatorIdentity::Signature { i }) => {
             let peer = i_verify_message_2_sig(state, crypto, valid_cred_r)?;

@@ -123,7 +123,7 @@ impl PyLakeResponder {
             (LAKEMethod::StatStat | LAKEMethod::SigStat, ResponderIdentity::StaticDh { r }) => {
                 PrepareMessage2Details::StaticDh { r, cred_transfer }
             }
-            (LAKEMethod::SigSig, ResponderIdentity::Signature { r }) => {
+            (LAKEMethod::SigSig | LAKEMethod::StatSig, ResponderIdentity::Signature { r }) => {
                 PrepareMessage2Details::Signature { r, cred_transfer }
             }
             (LAKEMethod::PSK, ResponderIdentity::Psk) => PrepareMessage2Details::Psk,
@@ -397,7 +397,7 @@ fn parse_responder_identity(
     r: &[u8],
 ) -> Result<ResponderIdentity<lakers_crypto::Crypto>, LAKEError> {
     match method {
-        LAKEMethod::SigSig => Ok(ResponderIdentity::Signature {
+        LAKEMethod::SigSig | LAKEMethod::StatSig => Ok(ResponderIdentity::Signature {
             r: import_signing_key(r)?,
         }),
         LAKEMethod::StatStat | LAKEMethod::SigStat => Ok(ResponderIdentity::StaticDh {
