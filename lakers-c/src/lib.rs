@@ -129,6 +129,7 @@ pub struct ProcessingM2MethodSpecificsC {
 
 #[repr(C)]
 pub struct ProcessingM2C {
+    pub method: LAKEMethod,
     pub method_specifics: ProcessingM2MethodSpecificsC,
     pub prk_2e: BytesHashLen,
     pub th_2: BytesHashLen,
@@ -142,6 +143,7 @@ pub struct ProcessingM2C {
 impl Default for ProcessingM2C {
     fn default() -> Self {
         ProcessingM2C {
+            method: LAKEMethod::StatStat,
             method_specifics: ProcessingM2MethodSpecificsC {
                 kind: ProcessingM2MethodSpecificsKindC::Pm2StaticDh,
                 data: ProcessingM2MethodSpecificsDataC {
@@ -189,6 +191,7 @@ impl ProcessingM2C {
         };
 
         ProcessingM2 {
+            method: self.method,
             method_specifics,
             prk_2e: self.prk_2e,
             th_2: self.th_2,
@@ -207,6 +210,7 @@ impl ProcessingM2C {
             panic!("processing_m2_c is null");
         }
 
+        (*processing_m2_c).method = processing_m2.method;
         (*processing_m2_c).prk_2e = processing_m2.prk_2e;
         (*processing_m2_c).th_2 = processing_m2.th_2;
         (*processing_m2_c).x = processing_m2.x;

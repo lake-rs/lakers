@@ -2,7 +2,7 @@ use super::{
     compute_mac_2, compute_mac_3, compute_th_3, compute_th_4, decrypt_message_3,
     encode_plaintext_2, encode_plaintext_3, encode_sig_structure, encrypt_message_3,
     DecodedMessage2, ParsedMessage3, PreparedMessage2, PreparedMessage3, Th4Input,
-    VerifiedMessage2, VerifiedMessage3,
+    VerifiedMessage2, VerifiedMessage3, VerifiedPeerMessage2,
 };
 use lakers_shared::crypto::{sign, verify_signature, Cal, SignSecretKeyOf};
 use lakers_shared::{
@@ -10,7 +10,7 @@ use lakers_shared::{
     BufferSignature, BytesHashLen, BytesMacSig, ConnId, Credential, CredentialKey,
     CredentialTransfer, EadItems, IdCred, LAKEError, LAKESuite, ParsedMessage2Details, ProcessedM2,
     ProcessedM2MethodSpecifics, ProcessingM2, ProcessingM2MethodSpecifics, ProcessingM3,
-    ProcessingM3MethodSpecifics, WaitM3, WaitM3MethodSpecifics,
+    ProcessingM3MethodSpecifics, WaitM3,
 };
 
 const SUITE: LAKESuite = LAKESuite::CipherSuite2;
@@ -62,7 +62,6 @@ pub(crate) fn r_prepare_message_2_sig<C: Cal>(
         plaintext_2,
         prk_3e2m,
         th_3,
-        method_specifics: WaitM3MethodSpecifics::Signature {},
     })
 }
 
@@ -152,12 +151,11 @@ pub(crate) fn i_parse_message_2_sig(
     })
 }
 
-pub(crate) fn i_verify_message_2_sig<C: Cal>(
+pub(crate) fn i_verify_message_2_sig(
     state: &ProcessingM2,
-    crypto: &mut C,
+    crypto: &mut impl Cal,
     valid_cred_r: Credential,
-    i: SignSecretKeyOf<C>,
-) -> Result<VerifiedMessage2<C>, LAKEError> {
+) -> Result<VerifiedPeerMessage2, LAKEError> {
     let public_key = match valid_cred_r.key {
         CredentialKey::EC2Compact(public_key) => public_key,
         // FIXME: the error is not accurate. It is a lack of agreement between peers.
@@ -207,12 +205,19 @@ pub(crate) fn i_verify_message_2_sig<C: Cal>(
         Some(valid_cred_r.bytes.as_slice()),
     );
 
-    Ok(VerifiedMessage2 {
+    Ok(VerifiedPeerMessage2 { prk_3e2m, th_3 })
+}
+
+pub(crate) fn i_derive_prk_4e3m_sig<C: Cal>(
+    peer: VerifiedPeerMessage2,
+    i: SignSecretKeyOf<C>,
+) -> VerifiedMessage2<C> {
+    VerifiedMessage2 {
         method_specifics: ProcessedM2MethodSpecifics::Signature { i },
-        prk_3e2m,
-        prk_4e3m: prk_3e2m,
-        th_3,
-    })
+        prk_3e2m: peer.prk_3e2m,
+        prk_4e3m: peer.prk_3e2m,
+        th_3: peer.th_3,
+    }
 }
 
 pub(crate) fn i_prepare_message_3_sig<C: Cal>(

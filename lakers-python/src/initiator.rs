@@ -159,9 +159,9 @@ impl PyLakeInitiator {
                         .map_err(|_| LAKEError::ParsingError)?,
                 }
             }
-            LAKEMethod::SigSig => {
+            method @ (LAKEMethod::SigSig | LAKEMethod::SigStat) => {
                 let i = i.ok_or_else(|| {
-                    PyValueError::new_err("SigSig requires initiator private key I")
+                    PyValueError::new_err(format!("{method:?} requires initiator private key I"))
                 })?;
                 InitiatorIdentity::Signature {
                     i: import_signing_key(&i).with_cause(py, "Failed to ingest I")?,

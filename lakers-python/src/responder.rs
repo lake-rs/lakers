@@ -120,7 +120,7 @@ impl PyLakeResponder {
         let ead_2 = ead_2.try_into()?;
         let processing_m1 = self.as_ref_processing_m1()?;
         let method_details = match (processing_m1.method, &self.r) {
-            (LAKEMethod::StatStat, ResponderIdentity::StaticDh { r }) => {
+            (LAKEMethod::StatStat | LAKEMethod::SigStat, ResponderIdentity::StaticDh { r }) => {
                 PrepareMessage2Details::StaticDh { r, cred_transfer }
             }
             (LAKEMethod::SigSig, ResponderIdentity::Signature { r }) => {
@@ -400,7 +400,7 @@ fn parse_responder_identity(
         LAKEMethod::SigSig => Ok(ResponderIdentity::Signature {
             r: import_signing_key(r)?,
         }),
-        LAKEMethod::StatStat => Ok(ResponderIdentity::StaticDh {
+        LAKEMethod::StatStat | LAKEMethod::SigStat => Ok(ResponderIdentity::StaticDh {
             r: r.try_into().map_err(|_| LAKEError::ParsingError)?,
         }),
         LAKEMethod::PSK => Ok(ResponderIdentity::Psk),

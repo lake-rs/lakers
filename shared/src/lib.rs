@@ -263,6 +263,7 @@ impl ConnId {
 #[non_exhaustive]
 pub enum LAKEMethod {
     SigSig = 0,
+    SigStat = 1,
     StatStat = 3,
     PSK = 4,
 }
@@ -273,6 +274,7 @@ impl TryFrom<u8> for LAKEMethod {
     fn try_from(value: u8) -> Result<Self, Self::Error> {
         match value {
             0 => Ok(LAKEMethod::SigSig),
+            1 => Ok(LAKEMethod::SigStat),
             3 => Ok(LAKEMethod::StatStat),
             4 => Ok(LAKEMethod::PSK),
             _ => Err(LAKEError::UnsupportedMethod),
@@ -412,6 +414,7 @@ pub enum ProcessingM2MethodSpecifics {
 #[derive(Debug)]
 #[repr(C)]
 pub struct ProcessingM2 {
+    pub method: LAKEMethod,
     pub method_specifics: ProcessingM2MethodSpecifics,
     pub prk_2e: BytesHashLen,
     pub th_2: BytesHashLen,

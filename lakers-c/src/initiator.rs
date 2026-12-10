@@ -173,7 +173,7 @@ pub unsafe extern "C" fn initiator_verify_message_2(
             }
             InitiatorIdentity::StaticDh { i: *i }
         }
-        LAKEMethod::SigSig => {
+        LAKEMethod::SigSig | LAKEMethod::SigStat => {
             if i.is_null() {
                 return -1;
             }
@@ -239,7 +239,7 @@ pub unsafe extern "C" fn initiator_prepare_message_3(
     };
 
     let signing_key = match (*initiator_c).start.method {
-        LAKEMethod::SigSig => {
+        LAKEMethod::SigSig | LAKEMethod::SigStat => {
             let key = lakers::crypto::import_signing_key(
                 crypto,
                 LAKESuite::CipherSuite2,
@@ -410,7 +410,7 @@ mod tests {
         }
 
         let responder = match method {
-            LAKEMethod::StatStat => LakeResponder::new(
+            LAKEMethod::StatStat | LAKEMethod::SigStat => LakeResponder::new(
                 default_crypto(),
                 ResponderIdentity::StaticDh { r: R_STATSTAT },
                 Credential::parse_ccs(CRED_R_STATSTAT.try_into().unwrap()).unwrap(),
@@ -691,11 +691,60 @@ mod tests {
     }
 
     #[test]
+    fn initiator_verify_message_2_rejects_null_i_for_sigstat() {
+        let (mut initiator, message_2) = prepare_message_2_for_method(LAKEMethod::SigStat);
+        let mut ead_2_out = EadItemsC::default();
+        assert!(parse_message_2_c(
+            &mut initiator,
+            &message_2,
+            &mut ead_2_out
+        ));
+        assert!(matches!(
+            initiator.processing_m2.method_specifics.kind,
+            ProcessingM2MethodSpecificsKindC::Pm2StaticDh
+        ));
+        let mut cred_i_c =
+            credential_to_c(Credential::parse_ccs(CRED_I_SIGSIG.try_into().unwrap()).unwrap());
+        let mut cred_r_c =
+            credential_to_c(Credential::parse_ccs(CRED_R_STATSTAT.try_into().unwrap()).unwrap());
+
+        let rc = unsafe {
+            initiator_verify_message_2(
+                &mut initiator,
+                core::ptr::null(),
+                &mut cred_i_c,
+                &mut cred_r_c,
+            )
+        };
+        assert_eq!(rc, -1);
+    }
+
+    fn statstat_responder() -> lakers::LakeResponder<lakers_crypto::Crypto> {
+        LakeResponder::new(
+            default_crypto(),
+            ResponderIdentity::StaticDh { r: R_STATSTAT },
+            Credential::parse_ccs(CRED_R_STATSTAT.try_into().unwrap()).unwrap(),
+        )
+    }
+
+    #[test]
     fn initiator_handshake_sigsig() {
+        signing_initiator_handshake(LAKEMethod::SigSig, sigsig_responder());
+    }
+
+    #[test]
+    fn initiator_handshake_sigstat() {
+        signing_initiator_handshake(LAKEMethod::SigStat, statstat_responder());
+    }
+
+    fn signing_initiator_handshake(
+        method: LAKEMethod,
+        responder: lakers::LakeResponder<lakers_crypto::Crypto>,
+    ) {
         let mut initiator = make_ffi_initiator();
         let mut message_1 = LakeMessageBuffer::default();
         unsafe {
-            assert_eq!(initiator_new(&mut initiator, LAKEMethod::SigSig), 0);
+            assert_eq!(initiator_new(&mut initiator, method), 0);
             assert_eq!(
                 initiator_prepare_message_1(
                     &mut initiator,
@@ -707,7 +756,7 @@ mod tests {
             );
         }
 
-        let (responder, _c_i, _ead_1) = sigsig_responder().process_message_1(&message_1).unwrap();
+        let (responder, _c_i, _ead_1) = responder.process_message_1(&message_1).unwrap();
         let (responder, message_2) = responder
             .prepare_message_2(CredentialTransfer::ByReference, None, &EadItems::new())
             .unwrap();
