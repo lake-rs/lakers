@@ -5,7 +5,7 @@ use pyo3::exceptions::{PyDeprecationWarning, PyValueError};
 use pyo3::{prelude::*, types::PyBytes};
 
 use super::{ErrExt as _, StateMismatch};
-use crate::parse_credential;
+use crate::{import_signing_key, parse_credential, parse_method};
 
 /// An implementation of the LAKE protocol for the initiator side.
 #[pyclass(name = "LakeInitiator")]
@@ -159,6 +159,14 @@ impl PyLakeInitiator {
                         .map_err(|_| LAKEError::ParsingError)?,
                 }
             }
+            LAKEMethod::SigSig => {
+                let i = i.ok_or_else(|| {
+                    PyValueError::new_err("SigSig requires initiator private key I")
+                })?;
+                InitiatorIdentity::SigSig {
+                    i: import_signing_key(&i).with_cause(py, "Failed to ingest I")?,
+                }
+            }
             LAKEMethod::PSK => InitiatorIdentity::Psk,
             _ => return Err(LAKEError::UnsupportedMethod.into()),
         };
@@ -310,16 +318,6 @@ impl PyLakeInitiator {
     /// The cipher suite that is agreed on by the exchange.
     pub fn selected_cipher_suite(&self) -> PyResult<u8> {
         Ok(self.start.suites_i[self.start.suites_i.len() - 1])
-    }
-}
-
-fn parse_method(method: &str) -> PyResult<LAKEMethod> {
-    match method {
-        "statstat" => Ok(LAKEMethod::StatStat),
-        "psk" => Ok(LAKEMethod::PSK),
-        _ => Err(PyValueError::new_err(
-            "Unsupported method, expected 'statstat' or 'psk'",
-        )),
     }
 }
 

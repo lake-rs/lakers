@@ -131,7 +131,7 @@ cpp_compat = true
 
 [export]
 include = [
-    "LakeMessageBuffer", "BytesMac", "BytesMac2",
+    "LakeMessageBuffer", "BytesMac", "BytesMac2", "BufferSignature",
     "EADBuffer",
     "EADItemC", "EadItemsC",
     "LakeBuffer", "BufferKid", "BufferCred", "BufferIdCred",

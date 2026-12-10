@@ -57,6 +57,23 @@ jobs:
       run: RUST_BACKTRACE=1 cargo test -p lakers -p lakers-crypto -p lakers-shared ${{ matrix.ead == 'ead-authz' && '-p lakers-ead-authz' || '' }}  --no-default-features --features="lakers-crypto/rustcrypto, test-${{ matrix.ead }}${{ matrix.buffers == 'large-buffers' && ', lakers/large_buffers' || '' }}" --no-fail-fast -- --test-threads 1
 
 
+  unit-tests-lakers-c:
+    needs: check-style
+    runs-on: ubuntu-24.04
+
+    strategy:
+      fail-fast: false
+      matrix:
+        ead: [ead-none, ead-authz]
+
+    steps:
+    - name: Checkout repo
+      uses: actions/checkout@v4
+
+    - name: Run lakers-c unit tests
+      run: RUST_BACKTRACE=1 cargo test -p lakers-c --no-default-features --features="crypto-rustcrypto, ${{ matrix.ead }}" --no-fail-fast
+
+
   build-lake-package:
     needs: unit-tests
     runs-on: ubuntu-24.04
