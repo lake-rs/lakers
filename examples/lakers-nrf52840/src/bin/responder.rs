@@ -49,7 +49,7 @@ async fn main(_spawner: Spawner) {
         let c_r = Some(generate_connection_identifier_cbor(&mut crypto));
         let responder = LakeResponder::new(
             &mut crypto,
-            ResponderIdentity::StatStat {
+            ResponderIdentity::StaticDh {
                 r: lakers_nrf52840::R.try_into().unwrap(),
             },
             cred_r,

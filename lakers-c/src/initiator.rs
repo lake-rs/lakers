@@ -118,15 +118,16 @@ pub unsafe extern "C" fn initiator_parse_message_2(
             *c_r_out = c_r[0];
 
             match (*initiator_c).processing_m2.method_specifics.kind {
-                ProcessingM2MethodSpecificsKindC::Pm2StatStat => {
+                ProcessingM2MethodSpecificsKindC::Pm2StaticDh => {
                     *has_id_cred_r_out = true;
                     let stat =
-                        unsafe { &(*initiator_c).processing_m2.method_specifics.data.statstat };
+                        unsafe { &(*initiator_c).processing_m2.method_specifics.data.static_dh };
                     *id_cred_r_out = stat.id_cred_r.clone();
                 }
-                ProcessingM2MethodSpecificsKindC::Pm2SigSig => {
+                ProcessingM2MethodSpecificsKindC::Pm2Signature => {
                     *has_id_cred_r_out = true;
-                    let sig = unsafe { &(*initiator_c).processing_m2.method_specifics.data.sigsig };
+                    let sig =
+                        unsafe { &(*initiator_c).processing_m2.method_specifics.data.signature };
                     *id_cred_r_out = sig.id_cred_r.clone();
                 }
                 ProcessingM2MethodSpecificsKindC::Pm2Psk => {
@@ -170,14 +171,14 @@ pub unsafe extern "C" fn initiator_verify_message_2(
             if i.is_null() {
                 return -1;
             }
-            InitiatorIdentity::StatStat { i: *i }
+            InitiatorIdentity::StaticDh { i: *i }
         }
         LAKEMethod::SigSig => {
             if i.is_null() {
                 return -1;
             }
             match lakers::crypto::import_signing_key(crypto, LAKESuite::CipherSuite2, &*i) {
-                Ok(i) => InitiatorIdentity::SigSig { i },
+                Ok(i) => InitiatorIdentity::Signature { i },
                 Err(err) => return err as i8,
             }
         }
@@ -192,14 +193,14 @@ pub unsafe extern "C" fn initiator_verify_message_2(
     };
 
     let valid_cred_r = match &state.method_specifics {
-        ProcessingM2MethodSpecifics::StatStat { id_cred_r, .. }
-        | ProcessingM2MethodSpecifics::SigSig { id_cred_r, .. } => {
+        ProcessingM2MethodSpecifics::StaticDh { id_cred_r, .. }
+        | ProcessingM2MethodSpecifics::Signature { id_cred_r, .. } => {
             lakers::credential_check_or_fetch(cred_expected, id_cred_r.clone())
         }
         ProcessingM2MethodSpecifics::Psk {} => cred_expected.ok_or(LAKEError::MissingIdentity),
     };
 
-    let keep_signing_key = matches!(identity, InitiatorIdentity::SigSig { .. });
+    let keep_signing_key = matches!(identity, InitiatorIdentity::Signature { .. });
 
     match valid_cred_r
         .and_then(|valid_cred_r| i_verify_message_2(&state, crypto, valid_cred_r, identity))
@@ -411,7 +412,7 @@ mod tests {
         let responder = match method {
             LAKEMethod::StatStat => LakeResponder::new(
                 default_crypto(),
-                ResponderIdentity::StatStat { r: R_STATSTAT },
+                ResponderIdentity::StaticDh { r: R_STATSTAT },
                 Credential::parse_ccs(CRED_R_STATSTAT.try_into().unwrap()).unwrap(),
             ),
             LAKEMethod::PSK => LakeResponder::new(
@@ -438,7 +439,7 @@ mod tests {
                 .unwrap();
         lakers::LakeResponder::new(
             crypto,
-            ResponderIdentity::SigSig { r },
+            ResponderIdentity::Signature { r },
             Credential::parse_ccs(CRED_R_STATSTAT.try_into().unwrap()).unwrap(),
         )
     }
@@ -600,7 +601,7 @@ mod tests {
 
         let responder = LakeResponder::new(
             default_crypto(),
-            ResponderIdentity::StatStat { r: R_STATSTAT },
+            ResponderIdentity::StaticDh { r: R_STATSTAT },
             Credential::parse_ccs(CRED_R_STATSTAT.try_into().unwrap()).unwrap(),
         );
         let (responder, _c_i, _ead_1) = responder.process_message_1(&message_1).unwrap();
@@ -660,7 +661,7 @@ mod tests {
         ));
         assert!(matches!(
             initiator.processing_m2.method_specifics.kind,
-            ProcessingM2MethodSpecificsKindC::Pm2SigSig
+            ProcessingM2MethodSpecificsKindC::Pm2Signature
         ));
     }
 

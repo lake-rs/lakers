@@ -25,7 +25,7 @@ fn main() -> ! {
     );
     initiator
         .set_identity(
-            InitiatorIdentity::StatStat {
+            InitiatorIdentity::StaticDh {
                 i: I.try_into().unwrap(),
             },
             cred_i,

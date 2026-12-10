@@ -62,7 +62,7 @@ pub(crate) fn r_prepare_message_2_sig<C: Cal>(
         plaintext_2,
         prk_3e2m,
         th_3,
-        method_specifics: WaitM3MethodSpecifics::SigSig {},
+        method_specifics: WaitM3MethodSpecifics::Signature {},
     })
 }
 
@@ -75,7 +75,7 @@ pub(crate) fn r_parse_message_3_sig(
     let (id_cred_i, signature_3, ead_3) = decode_plaintext_3_sig(&plaintext_3, SUITE)?;
 
     Ok(ParsedMessage3 {
-        method_specifics: ProcessingM3MethodSpecifics::SigSig {
+        method_specifics: ProcessingM3MethodSpecifics::Signature {
             signature_3,
             id_cred_i: id_cred_i.clone(),
         },
@@ -142,12 +142,12 @@ pub(crate) fn i_parse_message_2_sig(
     let (c_r, id_cred_r, signature_2, ead_2) = decode_plaintext_2_sig(plaintext_2, SUITE)?;
 
     Ok(DecodedMessage2 {
-        method_specifics: ProcessingM2MethodSpecifics::SigSig {
+        method_specifics: ProcessingM2MethodSpecifics::Signature {
             signature_2,
             id_cred_r: id_cred_r.clone(),
         },
         c_r,
-        parsed_details: ParsedMessage2Details::SigSig { id_cred_r },
+        parsed_details: ParsedMessage2Details::Signature { id_cred_r },
         ead_2,
     })
 }
@@ -165,7 +165,7 @@ pub(crate) fn i_verify_message_2_sig<C: Cal>(
     };
 
     let (id_cred_r, signature_2) = match &state.method_specifics {
-        ProcessingM2MethodSpecifics::SigSig {
+        ProcessingM2MethodSpecifics::Signature {
             id_cred_r,
             signature_2,
         } => (id_cred_r, signature_2),
@@ -208,7 +208,7 @@ pub(crate) fn i_verify_message_2_sig<C: Cal>(
     );
 
     Ok(VerifiedMessage2 {
-        method_specifics: ProcessedM2MethodSpecifics::SigSig { i },
+        method_specifics: ProcessedM2MethodSpecifics::Signature { i },
         prk_3e2m,
         prk_4e3m: prk_3e2m,
         th_3,
@@ -223,7 +223,7 @@ pub(crate) fn i_prepare_message_3_sig<C: Cal>(
     ead_3: &EadItems,
 ) -> Result<PreparedMessage3, LAKEError> {
     let i = match &state.method_specifics {
-        ProcessedM2MethodSpecifics::SigSig { i } => i,
+        ProcessedM2MethodSpecifics::Signature { i } => i,
         _ => return Err(LAKEError::UnsupportedMethod),
     };
     let id_cred_i = match cred_transfer {
