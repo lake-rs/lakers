@@ -17,7 +17,7 @@ pub struct PyLakeInitiator {
     start: InitiatorStart,
     wait_m2: Option<WaitM2>,
     processing_m2: Option<ProcessingM2>,
-    processed_m2: Option<ProcessedM2<crypto::SignSecretKeyOf<lakers_crypto::Crypto>>>,
+    processed_m2: Option<ProcessedM2<lakers_crypto::Crypto>>,
     wait_m4: Option<WaitM4>,
     completed: Option<Completed>,
 }
@@ -378,10 +378,7 @@ impl PyLakeInitiator {
 
     fn take_processed_m2(
         &mut self,
-    ) -> Result<
-        ProcessedM2<crypto::SignSecretKeyOf<lakers_crypto::Crypto>>,
-        StateMismatch<PyLakeInitiatorSummary>,
-    > {
+    ) -> Result<ProcessedM2<lakers_crypto::Crypto>, StateMismatch<PyLakeInitiatorSummary>> {
         let summary = self.summarize();
         match self.processed_m2.take() {
             Some(o) => Ok(o),

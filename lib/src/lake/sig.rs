@@ -152,12 +152,12 @@ pub(crate) fn i_parse_message_2_sig(
     })
 }
 
-pub(crate) fn i_verify_message_2_sig<K>(
+pub(crate) fn i_verify_message_2_sig<C: Cal>(
     state: &ProcessingM2,
-    crypto: &mut impl Cal,
+    crypto: &mut C,
     valid_cred_r: Credential,
-    i: K,
-) -> Result<VerifiedMessage2<K>, LAKEError> {
+    i: SignSecretKeyOf<C>,
+) -> Result<VerifiedMessage2<C>, LAKEError> {
     let public_key = match valid_cred_r.key {
         CredentialKey::EC2Compact(public_key) => public_key,
         // FIXME: the error is not accurate. It is a lack of agreement between peers.
@@ -216,7 +216,7 @@ pub(crate) fn i_verify_message_2_sig<K>(
 }
 
 pub(crate) fn i_prepare_message_3_sig<C: Cal>(
-    state: &ProcessedM2<SignSecretKeyOf<C>>,
+    state: &ProcessedM2<C>,
     crypto: &mut C,
     cred_i: Credential,
     cred_transfer: CredentialTransfer,

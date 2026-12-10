@@ -21,6 +21,7 @@ pub mod crypto;
 pub use crypto::prepare_suites_i;
 #[cfg(not(hax))]
 pub use crypto::Crypto;
+use crypto::{Cal, SignSecretKeyOf};
 
 mod cred;
 pub use cred::*;
@@ -354,31 +355,32 @@ pub struct WaitM3 {
 }
 
 /// Method-specific details required to prepare LAKE message_2.
-pub enum PrepareMessage2Details<'a, K> {
+pub enum PrepareMessage2Details<'a, Crypto: Cal> {
     StatStat {
         r: &'a BytesP256ElemLen,
         cred_transfer: CredentialTransfer,
     },
     SigSig {
-        r: &'a K,
+        r: &'a SignSecretKeyOf<Crypto>,
         cred_transfer: CredentialTransfer,
     },
     Psk,
 }
 
-// Can't be derived: #[derive] would require `K: Clone`/`K: Copy`, although `&K` is always `Copy`.
+// Can't be derived: #[derive] would require `Crypto: Clone`/`Crypto: Copy`, although the variants
+// only hold references and are always `Copy`.
 // Replace with a derive once minimal derives land.
-impl<K> Clone for PrepareMessage2Details<'_, K> {
+impl<Crypto: Cal> Clone for PrepareMessage2Details<'_, Crypto> {
     fn clone(&self) -> Self {
         *self
     }
 }
 
-impl<K> Copy for PrepareMessage2Details<'_, K> {}
+impl<Crypto: Cal> Copy for PrepareMessage2Details<'_, Crypto> {}
 
 // Hand-written so that the private key `r` is not printed.
 #[cfg(not(hax))]
-impl<K> core::fmt::Debug for PrepareMessage2Details<'_, K> {
+impl<Crypto: Cal> core::fmt::Debug for PrepareMessage2Details<'_, Crypto> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::StatStat { cred_transfer, .. } => f
@@ -428,15 +430,15 @@ pub enum ParsedMessage2Details {
 }
 
 #[repr(C)]
-pub enum ProcessedM2MethodSpecifics<K> {
+pub enum ProcessedM2MethodSpecifics<Crypto: Cal> {
     StatStat {},
-    SigSig { i: K },
+    SigSig { i: SignSecretKeyOf<Crypto> },
     Psk { cred_r: Credential },
 }
 
 // Hand-written so that the private key `i` is not printed.
 #[cfg(not(hax))]
-impl<K> core::fmt::Debug for ProcessedM2MethodSpecifics<K> {
+impl<Crypto: Cal> core::fmt::Debug for ProcessedM2MethodSpecifics<Crypto> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::StatStat {} => f.debug_struct("StatStat").finish(),
@@ -447,17 +449,17 @@ impl<K> core::fmt::Debug for ProcessedM2MethodSpecifics<K> {
 }
 
 #[repr(C)]
-pub struct ProcessedM2<K> {
-    pub method_specifics: ProcessedM2MethodSpecifics<K>,
+pub struct ProcessedM2<Crypto: Cal> {
+    pub method_specifics: ProcessedM2MethodSpecifics<Crypto>,
     pub prk_3e2m: BytesHashLen,
     pub prk_4e3m: BytesHashLen,
     pub th_3: BytesHashLen,
 }
 
-// Can't be derived: #[derive] would require `K: Debug`, although `ProcessedM2MethodSpecifics<K>` is
-// `Debug` for any `K`. Replace with a derive once minimal derives land.
+// Can't be derived: #[derive] would require `Crypto: Debug`, although `ProcessedM2MethodSpecifics<Crypto>`
+// is `Debug` for any `Crypto`. Replace with a derive once minimal derives land.
 #[cfg(not(hax))]
-impl<K> core::fmt::Debug for ProcessedM2<K> {
+impl<Crypto: Cal> core::fmt::Debug for ProcessedM2<Crypto> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.debug_struct("ProcessedM2")
             .field("method_specifics", &self.method_specifics)

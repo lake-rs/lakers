@@ -150,12 +150,12 @@ pub(crate) fn i_parse_message_2_stat(
     })
 }
 
-pub(crate) fn i_verify_message_2_stat<K>(
+pub(crate) fn i_verify_message_2_stat<C: Cal>(
     state: &ProcessingM2,
-    crypto: &mut impl Cal,
+    crypto: &mut C,
     valid_cred_r: Credential,
     i: &BytesP256ElemLen, // I's static private DH key
-) -> Result<VerifiedMessage2<K>, LAKEError> {
+) -> Result<VerifiedMessage2<C>, LAKEError> {
     // verify mac_2
     let salt_3e2m = compute_salt_3e2m(crypto, &state.prk_2e, &state.th_2);
 
@@ -206,9 +206,9 @@ pub(crate) fn i_verify_message_2_stat<K>(
     }
 }
 
-pub(crate) fn i_prepare_message_3_stat<K>(
-    state: &ProcessedM2<K>,
-    crypto: &mut impl Cal,
+pub(crate) fn i_prepare_message_3_stat<C: Cal>(
+    state: &ProcessedM2<C>,
+    crypto: &mut C,
     cred_i: Credential,
     cred_transfer: CredentialTransfer,
     ead_3: &EadItems,

@@ -1,7 +1,7 @@
 use crate::InitiatorIdentity;
 use lakers_shared::crypto::{
     aes_ccm_decrypt, aes_ccm_encrypt, hkdf_expand, hkdf_extract, p256_ecdh, sha256_digest, Cal,
-    Sha256, SignSecretKeyOf,
+    Sha256,
 };
 use lakers_shared::{
     decode_plaintext_4, encode_info, parse_bstr_message, parse_message_1, parse_message_2,
@@ -59,8 +59,8 @@ struct DecodedMessage2 {
     ead_2: EadItems,
 }
 #[derive(Debug)]
-struct VerifiedMessage2<K> {
-    method_specifics: ProcessedM2MethodSpecifics<K>,
+struct VerifiedMessage2<C: Cal> {
+    method_specifics: ProcessedM2MethodSpecifics<C>,
     prk_3e2m: BytesHashLen,
     prk_4e3m: BytesHashLen,
     th_3: BytesHashLen,
@@ -171,7 +171,7 @@ pub fn r_prepare_message_2<C: Cal>(
     state: &ProcessingM1,
     crypto: &mut C,
     cred_r: Credential,
-    method_details: PrepareMessage2Details<'_, SignSecretKeyOf<C>>,
+    method_details: PrepareMessage2Details<'_, C>,
     c_r: ConnId,
     ead_2: &EadItems,
 ) -> Result<(WaitM3, BufferMessage2), LAKEError> {
@@ -411,7 +411,7 @@ pub fn i_verify_message_2<C: Cal>(
     crypto: &mut C,
     valid_cred_r: Credential,
     i: InitiatorIdentity<C>, // I's private authentication key when required by method
-) -> Result<ProcessedM2<SignSecretKeyOf<C>>, LAKEError> {
+) -> Result<ProcessedM2<C>, LAKEError> {
     // The overall verification flow is shared across methods, but `prk_3e2m`,
     // `th_3`, and `prk_4e3m` still depend on the LAKE method, so the match keeps
     // the method-specific derivation in the child modules and only shares the final
@@ -439,7 +439,7 @@ pub fn i_verify_message_2<C: Cal>(
 }
 
 pub fn i_prepare_message_3<C: Cal>(
-    state: &ProcessedM2<SignSecretKeyOf<C>>,
+    state: &ProcessedM2<C>,
     crypto: &mut C,
     cred_i: Credential,
     cred_transfer: CredentialTransfer,

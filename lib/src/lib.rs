@@ -54,7 +54,7 @@ pub struct LakeInitiatorProcessingM2<Crypto: Cal> {
 }
 
 pub struct LakeInitiatorProcessedM2<Crypto: Cal> {
-    state: ProcessedM2<SignSecretKeyOf<Crypto>>, // opaque state
+    state: ProcessedM2<Crypto>, // opaque state
     cred_i: Option<Credential>,
     crypto: Crypto,
 }

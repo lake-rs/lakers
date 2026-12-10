@@ -307,7 +307,7 @@ impl Default for ProcessedM2C {
 }
 
 impl ProcessedM2C {
-    pub fn to_rust(&self) -> ProcessedM2<lakers::crypto::SignSecretKeyOf<lakers_crypto::Crypto>> {
+    pub fn to_rust(&self) -> ProcessedM2<lakers_crypto::Crypto> {
         let method_specifics = match self.method_specifics.kind {
             ProcessedM2MethodSpecificsKindC::Prm2StatStat => {
                 ProcessedM2MethodSpecifics::StatStat {}
@@ -331,8 +331,8 @@ impl ProcessedM2C {
         }
     }
 
-    pub unsafe fn copy_into_c<K>(
-        processed_m2: ProcessedM2<K>,
+    pub unsafe fn copy_into_c<C: lakers::crypto::Cal>(
+        processed_m2: ProcessedM2<C>,
         processed_m2_c: *mut ProcessedM2C,
     ) -> Result<(), LAKEError> {
         if processed_m2_c.is_null() {
