@@ -46,7 +46,7 @@ jobs:
 
     - name: Extract lakers-shared into Lean
       run: |
-        cargo hax -C --manifest-path shared/Cargo.toml \; into lean --charon-args="--start-from crate::buffer,crate::psk,crate::error,crate::consts"
+        cargo hax -C --manifest-path shared/Cargo.toml \; into lean --charon-args="--start-from crate::buffer,crate::psk,crate::error,crate::consts,crate::cbor_decoder"
 
     - name: Check the committed extraction is up to date
       run: |

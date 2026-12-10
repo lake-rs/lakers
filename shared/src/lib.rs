@@ -1214,7 +1214,9 @@ mod cbor_decoder {
         DecodingError,
     }
 
+    #[hax_lib::attributes]
     impl From<CBORError> for LAKEError {
+        #[hax_lib::ensures(|_| true)]
         fn from(error: CBORError) -> Self {
             match error {
                 CBORError::DecodingError => LAKEError::ParsingError,
@@ -1232,11 +1234,20 @@ mod cbor_decoder {
         pos: usize,
     }
 
+    #[hax_lib::attributes]
     impl<'a> CBORDecoder<'a> {
+        #[hax_lib::ensures(|_| true)]
+        pub const fn invariant(&self) -> bool {
+            self.pos <= self.buf.len()
+        }
+
+        #[hax_lib::ensures(|d| d.invariant())]
         pub fn new(bytes: &'a [u8]) -> Self {
             CBORDecoder { buf: bytes, pos: 0 }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         fn read(&mut self) -> Result<u8, CBORError> {
             if let Some(b) = self.buf.get(self.pos) {
                 self.pos += 1;
@@ -1246,28 +1257,32 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Consume and return *n* bytes starting at the current position.
         pub fn read_slice(&mut self, n: usize) -> Result<&'a [u8], CBORError> {
-            if let Some(b) = self
-                .pos
-                .checked_add(n)
-                .and_then(|end| self.buf.get(self.pos..end))
-            {
-                self.pos += n;
+            let Some(end) = self.pos.checked_add(n) else {
+                return Err(CBORError::DecodingError);
+            };
+            if let Some(b) = self.buf.get(self.pos..end) {
+                self.pos = end;
                 Ok(b)
             } else {
                 Err(CBORError::DecodingError)
             }
         }
 
+        #[hax_lib::ensures(|_| true)]
         pub fn position(&self) -> usize {
             self.pos
         }
 
+        #[hax_lib::ensures(|_| true)]
         pub fn finished(&self) -> bool {
             self.pos == self.buf.len()
         }
 
+        #[hax_lib::ensures(|_| true)]
         pub fn ensure_finished(&self) -> Result<(), CBORError> {
             if self.finished() {
                 Ok(())
@@ -1276,6 +1291,7 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::ensures(|_| true)]
         pub fn remaining_buffer(&self) -> Result<&[u8], CBORError> {
             if let Some(buffer) = self.buf.get(self.pos..) {
                 Ok(buffer)
@@ -1284,6 +1300,7 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::ensures(|_| true)]
         /// Get the byte at the current position.
         pub fn current(&self) -> Result<u8, CBORError> {
             if let Some(b) = self.buf.get(self.pos) {
@@ -1293,6 +1310,8 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Decode a `u8` value.
         pub fn u8(&mut self) -> Result<u8, CBORError> {
             let n = self.read()?;
@@ -1306,6 +1325,8 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Decode an `i8` value.
         pub fn i8(&mut self) -> Result<i8, CBORError> {
             let n = self.read()?;
@@ -1332,6 +1353,8 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Decode up to 16 bit (1+2 byte) of an unsigned or negative integer into an i32
         pub fn i32_limited(&mut self) -> Result<i32, CBORError> {
             let (major, argument) = self.read_major_argument16()?;
@@ -1343,6 +1366,8 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Decodes a major type and up to 16 bit of argument.
         ///
         /// When this function is needed here for larget arguments (and unconditionally emitted in
@@ -1370,6 +1395,8 @@ mod cbor_decoder {
             Ok((Self::type_of(head), value))
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Get the raw `i8` or `u8` value.
         pub fn int_raw(&mut self) -> Result<u8, CBORError> {
             let n = self.read()?;
@@ -1380,6 +1407,8 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Decode a string slice.
         pub fn str(&mut self) -> Result<&'a [u8], CBORError> {
             let b = self.read()?;
@@ -1391,6 +1420,8 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Decode a byte slice.
         pub fn bytes(&mut self) -> Result<&'a [u8], CBORError> {
             let b = self.read()?;
@@ -1402,6 +1433,8 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Decode a byte slice of an expected size.
         pub fn bytes_sized(&mut self, expected_size: usize) -> Result<&'a [u8], CBORError> {
             let res = self.bytes()?;
@@ -1412,6 +1445,8 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Begin decoding an array.
         pub fn array(&mut self) -> Result<usize, CBORError> {
             let b = self.read()?;
@@ -1425,6 +1460,8 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Begin decoding a map.
         pub fn map(&mut self) -> Result<usize, CBORError> {
             let b = self.read()?;
@@ -1438,6 +1475,8 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Decode a CBOR argument from the given additional-information value, reading any following argument bytes.
         ///
         /// The immediate (`0..=23`), 8-bit (`0x18`) and 16-bit (`0x19`) forms are supported; the
@@ -1447,7 +1486,7 @@ mod cbor_decoder {
             if (0..=0x17).contains(&b) {
                 Ok(usize::from(b))
             } else if 0x18 == b {
-                self.read().map(usize::from)
+                Ok(usize::from(self.read()?))
             } else if 0x19 == b {
                 let high = self.read()?;
                 let low = self.read()?;
@@ -1462,25 +1501,31 @@ mod cbor_decoder {
         }
 
         /// Get the major type info of the given byte (highest 3 bits).
+        #[hax_lib::ensures(|_| true)]
         pub fn type_of(b: u8) -> u8 {
             b & 0b111_00000
         }
 
         /// Get the additionl type info of the given byte (lowest 5 bits).
+        #[hax_lib::ensures(|_| true)]
         pub fn info_of(b: u8) -> u8 {
             b & 0b000_11111
         }
 
         /// Check for: an unsigned integer encoded as a single byte
+        #[hax_lib::ensures(|_| true)]
         pub fn is_u8(byte: u8) -> bool {
             byte >= CBOR_UINT_1BYTE_START && byte <= CBOR_UINT_1BYTE_END
         }
 
         /// Check for: a negative integer encoded as a single byte
+        #[hax_lib::ensures(|_| true)]
         pub fn is_i8(byte: u8) -> bool {
             byte >= CBOR_NEG_INT_1BYTE_START && byte <= CBOR_NEG_INT_1BYTE_END
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Decode any (supported) CBOR item, but ignore its internal structure and just return the
         /// encoded data.
         ///
