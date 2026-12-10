@@ -293,4 +293,50 @@ theorem cbor_decoder.CBORDecoder.any_as_encoded.spec.proof
   cbor_decoder.CBORDecoder.any_as_encoded.spec self
   := by sorry
 
+@[spec]
+theorem conn_id.ConnIdType.classify.spec.proof (byte : Std.U8) :
+  conn_id.ConnIdType.classify.spec byte
+  := by sorry
+
+@[spec]
+theorem conn_id.ConnIdType.length.spec.proof (self : conn_id.ConnIdType) :
+  conn_id.ConnIdType.length.spec self
+  := by sorry
+
+@[spec]
+theorem conn_id.ConnId.invariant.spec.proof (self : conn_id.ConnId) :
+  conn_id.ConnId.invariant.spec self
+  := by sorry
+
+@[spec]
+theorem conn_id.ConnId.from_int_raw.spec.proof (raw : Std.U8) :
+  conn_id.ConnId.from_int_raw.spec raw
+  := by sorry
+
+@[spec]
+theorem conn_id.ConnId.classify.spec.proof (self : conn_id.ConnId) :
+  conn_id.ConnId.classify.spec self
+  := by sorry
+
+@[spec]
+theorem conn_id.ConnId.from_decoder.spec.proof
+  (decoder : cbor_decoder.CBORDecoder) :
+  conn_id.ConnId.from_decoder.spec decoder
+  := by sorry
+
+@[spec]
+theorem conn_id.ConnId.as_slice.spec.proof (self : conn_id.ConnId) :
+  conn_id.ConnId.as_slice.spec self
+  := by sorry
+
+@[spec]
+theorem conn_id.ConnId.as_cbor.spec.proof (self : conn_id.ConnId) :
+  conn_id.ConnId.as_cbor.spec self
+  := by sorry
+
+@[spec]
+theorem conn_id.ConnId.from_slice.spec.proof (input : Slice Std.U8) :
+  conn_id.ConnId.from_slice.spec input
+  := by sorry
+
 end lakers_shared
