@@ -27,12 +27,13 @@ use psk::{
     r_parse_message_3_psk_with_cred_resolver, r_prepare_message_2_psk, r_verify_message_3_psk,
 };
 use sig::{
-    i_parse_message_2_sig, i_prepare_message_3_sig, i_verify_message_2_sig, r_parse_message_3_sig,
-    r_prepare_message_2_sig, r_verify_message_3_sig,
+    i_derive_prk_4e3m_sig, i_parse_message_2_sig, i_prepare_message_3_sig, i_verify_message_2_sig,
+    r_parse_message_3_sig, r_prepare_message_2_sig, r_verify_message_3_sig,
 };
 use stat::{
-    i_parse_message_2_stat, i_prepare_message_3_stat, i_verify_message_2_stat,
-    r_parse_message_3_stat, r_prepare_message_2_stat, r_verify_message_3_stat,
+    i_derive_prk_4e3m_stat, i_parse_message_2_stat, i_prepare_message_3_stat,
+    i_verify_message_2_stat, r_parse_message_3_stat, r_prepare_message_2_stat,
+    r_verify_message_3_stat,
 };
 //FIXME: maybe not the best place to put it. shared/src/lib?
 // Temporary result used by method-specific message_2 preparation before the
@@ -42,7 +43,6 @@ struct PreparedMessage2 {
     plaintext_2: BufferPlaintext2,
     prk_3e2m: BytesHashLen,
     th_3: BytesHashLen,
-    method_specifics: WaitM3MethodSpecifics,
 }
 #[derive(Debug)]
 struct ParsedMessage3 {
@@ -63,6 +63,11 @@ struct VerifiedMessage2<C: Cal> {
     method_specifics: ProcessedM2MethodSpecifics<C>,
     prk_3e2m: BytesHashLen,
     prk_4e3m: BytesHashLen,
+    th_3: BytesHashLen,
+}
+#[derive(Debug)]
+struct VerifiedPeerMessage2 {
+    prk_3e2m: BytesHashLen,
     th_3: BytesHashLen,
 }
 #[derive(Debug)]
@@ -138,7 +143,11 @@ pub fn r_process_message_1(
         let method = LAKEMethod::try_from(method)?;
 
         match method {
-            LAKEMethod::SigSig | LAKEMethod::StatStat | LAKEMethod::PSK => {
+            LAKEMethod::SigSig
+            | LAKEMethod::SigStat
+            | LAKEMethod::StatSig
+            | LAKEMethod::StatStat
+            | LAKEMethod::PSK => {
                 // Step 2: verify that the selected cipher suite is supported
                 if suites_i[suites_i.len() - 1] == LAKE_SUPPORTED_SUITES[0] {
                     // hash message_1 and save the hash to the state to avoid saving the whole message
@@ -178,8 +187,8 @@ pub fn r_prepare_message_2<C: Cal>(
     let th_2 = compute_th_2(crypto, &state.g_y, &state.h_message_1);
     let prk_2e = compute_prk_2e(crypto, &state.y, &state.g_x, &th_2);
 
-    let prepared = match (state.method, method_details) {
-        (LAKEMethod::StatStat, PrepareMessage2Details::StatStat { r, cred_transfer }) => {
+    let (prepared, method_specifics) = match (state.method, method_details) {
+        (LAKEMethod::StatStat, PrepareMessage2Details::StaticDh { r, cred_transfer }) => (
             r_prepare_message_2_stat(
                 state,
                 crypto,
@@ -190,14 +199,35 @@ pub fn r_prepare_message_2<C: Cal>(
                 ead_2,
                 &th_2,
                 &prk_2e,
-            )?
-        }
-        (LAKEMethod::SigSig, PrepareMessage2Details::SigSig { r, cred_transfer }) => {
-            r_prepare_message_2_sig(crypto, cred_r, r, c_r, cred_transfer, ead_2, &th_2, &prk_2e)?
-        }
-        (LAKEMethod::PSK, PrepareMessage2Details::Psk) => {
-            r_prepare_message_2_psk(crypto, cred_r, c_r, ead_2, &th_2, &prk_2e)?
-        }
+            )?,
+            WaitM3MethodSpecifics::StaticDh {},
+        ),
+        (LAKEMethod::SigStat, PrepareMessage2Details::StaticDh { r, cred_transfer }) => (
+            r_prepare_message_2_stat(
+                state,
+                crypto,
+                cred_r,
+                r,
+                c_r,
+                cred_transfer,
+                ead_2,
+                &th_2,
+                &prk_2e,
+            )?,
+            WaitM3MethodSpecifics::Signature {},
+        ),
+        (LAKEMethod::StatSig, PrepareMessage2Details::Signature { r, cred_transfer }) => (
+            r_prepare_message_2_sig(crypto, cred_r, r, c_r, cred_transfer, ead_2, &th_2, &prk_2e)?,
+            WaitM3MethodSpecifics::StaticDh {},
+        ),
+        (LAKEMethod::SigSig, PrepareMessage2Details::Signature { r, cred_transfer }) => (
+            r_prepare_message_2_sig(crypto, cred_r, r, c_r, cred_transfer, ead_2, &th_2, &prk_2e)?,
+            WaitM3MethodSpecifics::Signature {},
+        ),
+        (LAKEMethod::PSK, PrepareMessage2Details::Psk) => (
+            r_prepare_message_2_psk(crypto, c_r, ead_2, &th_2, &prk_2e)?,
+            WaitM3MethodSpecifics::Psk { cred_r },
+        ),
         _ => return Err(LAKEError::UnsupportedMethod),
     };
 
@@ -212,7 +242,7 @@ pub fn r_prepare_message_2<C: Cal>(
 
     Ok((
         WaitM3 {
-            method_specifics: prepared.method_specifics,
+            method_specifics,
             y: state.y,
             prk_3e2m: prepared.prk_3e2m,
             th_3: prepared.th_3,
@@ -227,8 +257,8 @@ pub fn r_parse_message_3(
     message_3: &BufferMessage3,
 ) -> Result<(ProcessingM3, IdCred, EadItems), LAKEError> {
     let parsed = match &state.method_specifics {
-        WaitM3MethodSpecifics::StatStat { .. } => r_parse_message_3_stat(state, crypto, message_3)?,
-        WaitM3MethodSpecifics::SigSig { .. } => r_parse_message_3_sig(state, crypto, message_3)?,
+        WaitM3MethodSpecifics::StaticDh { .. } => r_parse_message_3_stat(state, crypto, message_3)?,
+        WaitM3MethodSpecifics::Signature { .. } => r_parse_message_3_sig(state, crypto, message_3)?,
         WaitM3MethodSpecifics::Psk { .. } => return Err(LAKEError::UnsupportedMethod),
     };
 
@@ -256,8 +286,8 @@ where
     F: Fn(&IdCred) -> Result<Credential, LAKEError>,
 {
     let parsed = match &state.method_specifics {
-        WaitM3MethodSpecifics::StatStat { .. } => r_parse_message_3_stat(state, crypto, message_3)?,
-        WaitM3MethodSpecifics::SigSig { .. } => r_parse_message_3_sig(state, crypto, message_3)?,
+        WaitM3MethodSpecifics::StaticDh { .. } => r_parse_message_3_stat(state, crypto, message_3)?,
+        WaitM3MethodSpecifics::Signature { .. } => r_parse_message_3_sig(state, crypto, message_3)?,
         WaitM3MethodSpecifics::Psk { cred_r } => r_parse_message_3_psk_with_cred_resolver(
             state,
             crypto,
@@ -289,10 +319,10 @@ pub fn r_verify_message_3(
     let salt_4e3m = compute_salt_4e3m(crypto, &state.prk_3e2m, &state.th_3);
 
     let verified = match &state.method_specifics {
-        ProcessingM3MethodSpecifics::StatStat { mac_3, id_cred_i } => {
+        ProcessingM3MethodSpecifics::StaticDh { mac_3, id_cred_i } => {
             r_verify_message_3_stat(state, crypto, valid_cred_i, *mac_3, id_cred_i, &salt_4e3m)?
         }
-        ProcessingM3MethodSpecifics::SigSig {
+        ProcessingM3MethodSpecifics::Signature {
             signature_3,
             id_cred_i,
         } => r_verify_message_3_sig(state, crypto, valid_cred_i, signature_3, id_cred_i)?,
@@ -383,14 +413,15 @@ pub fn i_parse_message_2<'a>(
     let plaintext_2 = encrypt_decrypt_ciphertext_2(crypto, &prk_2e, &th_2, &ciphertext_2);
 
     let decoded = match state.method {
-        LAKEMethod::SigSig => i_parse_message_2_sig(&plaintext_2),
-        LAKEMethod::StatStat => i_parse_message_2_stat(&plaintext_2),
+        LAKEMethod::SigSig | LAKEMethod::StatSig => i_parse_message_2_sig(&plaintext_2),
+        LAKEMethod::SigStat | LAKEMethod::StatStat => i_parse_message_2_stat(&plaintext_2),
         LAKEMethod::PSK => i_parse_message_2_psk(&plaintext_2),
         _ => Err(LAKEError::UnsupportedMethod),
     }?;
 
     Ok((
         ProcessingM2 {
+            method: state.method,
             method_specifics: decoded.method_specifics,
             prk_2e,
             th_2,
@@ -412,18 +443,24 @@ pub fn i_verify_message_2<C: Cal>(
     valid_cred_r: Credential,
     i: InitiatorIdentity<C>, // I's private authentication key when required by method
 ) -> Result<ProcessedM2<C>, LAKEError> {
-    // The overall verification flow is shared across methods, but `prk_3e2m`,
-    // `th_3`, and `prk_4e3m` still depend on the LAKE method, so the match keeps
-    // the method-specific derivation in the child modules and only shares the final
-    // `ProcessedM2` assembly here.
-    let verified = match (&state.method_specifics, i) {
-        (ProcessingM2MethodSpecifics::StatStat { .. }, InitiatorIdentity::StatStat { i }) => {
-            i_verify_message_2_stat(state, crypto, valid_cred_r, &i)?
+    let verified = match (state.method, i) {
+        (LAKEMethod::StatStat, InitiatorIdentity::StaticDh { i }) => {
+            let peer = i_verify_message_2_stat(state, crypto, valid_cred_r)?;
+            i_derive_prk_4e3m_stat(state, crypto, peer, &i)
         }
-        (ProcessingM2MethodSpecifics::SigSig { .. }, InitiatorIdentity::SigSig { i }) => {
-            i_verify_message_2_sig(state, crypto, valid_cred_r, i)?
+        (LAKEMethod::SigStat, InitiatorIdentity::Signature { i }) => {
+            let peer = i_verify_message_2_stat(state, crypto, valid_cred_r)?;
+            i_derive_prk_4e3m_sig(peer, i)
         }
-        (ProcessingM2MethodSpecifics::Psk { .. }, InitiatorIdentity::Psk) => {
+        (LAKEMethod::StatSig, InitiatorIdentity::StaticDh { i }) => {
+            let peer = i_verify_message_2_sig(state, crypto, valid_cred_r)?;
+            i_derive_prk_4e3m_stat(state, crypto, peer, &i)
+        }
+        (LAKEMethod::SigSig, InitiatorIdentity::Signature { i }) => {
+            let peer = i_verify_message_2_sig(state, crypto, valid_cred_r)?;
+            i_derive_prk_4e3m_sig(peer, i)
+        }
+        (LAKEMethod::PSK, InitiatorIdentity::Psk) => {
             i_verify_message_2_psk(state, crypto, valid_cred_r)?
         }
         // FIXME: it is not an error, but more a lack of agreement between peers.
@@ -446,10 +483,10 @@ pub fn i_prepare_message_3<C: Cal>(
     ead_3: &EadItems,
 ) -> Result<(WaitM4, BufferMessage3, BytesHashLen), LAKEError> {
     let prepared = match state.method_specifics {
-        ProcessedM2MethodSpecifics::StatStat { .. } => {
+        ProcessedM2MethodSpecifics::StaticDh { .. } => {
             i_prepare_message_3_stat(state, crypto, cred_i, cred_transfer, ead_3)?
         }
-        ProcessedM2MethodSpecifics::SigSig { .. } => {
+        ProcessedM2MethodSpecifics::Signature { .. } => {
             i_prepare_message_3_sig(state, crypto, cred_i, cred_transfer, ead_3)?
         }
         ProcessedM2MethodSpecifics::Psk { .. } => {

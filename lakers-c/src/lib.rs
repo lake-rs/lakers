@@ -94,13 +94,13 @@ impl EadItemsC {
 
 #[repr(C)]
 pub enum ProcessingM2MethodSpecificsKindC {
-    Pm2StatStat,
+    Pm2StaticDh,
     Pm2Psk,
-    Pm2SigSig,
+    Pm2Signature,
 }
 
 #[repr(C)]
-pub struct ProcessingM2StatStatC {
+pub struct ProcessingM2StaticDhC {
     pub mac_2: BytesMac2,
     pub id_cred_r: IdCred,
 }
@@ -109,16 +109,16 @@ pub struct ProcessingM2StatStatC {
 pub struct ProcessingM2PskC {}
 
 #[repr(C)]
-pub struct ProcessingM2SigSigC {
+pub struct ProcessingM2SignatureC {
     pub signature_2: BufferSignature,
     pub id_cred_r: IdCred,
 }
 
 #[repr(C)]
 pub union ProcessingM2MethodSpecificsDataC {
-    pub statstat: core::mem::ManuallyDrop<ProcessingM2StatStatC>,
+    pub static_dh: core::mem::ManuallyDrop<ProcessingM2StaticDhC>,
     pub psk: core::mem::ManuallyDrop<ProcessingM2PskC>,
-    pub sigsig: core::mem::ManuallyDrop<ProcessingM2SigSigC>,
+    pub signature: core::mem::ManuallyDrop<ProcessingM2SignatureC>,
 }
 
 #[repr(C)]
@@ -129,6 +129,7 @@ pub struct ProcessingM2MethodSpecificsC {
 
 #[repr(C)]
 pub struct ProcessingM2C {
+    pub method: LAKEMethod,
     pub method_specifics: ProcessingM2MethodSpecificsC,
     pub prk_2e: BytesHashLen,
     pub th_2: BytesHashLen,
@@ -142,10 +143,11 @@ pub struct ProcessingM2C {
 impl Default for ProcessingM2C {
     fn default() -> Self {
         ProcessingM2C {
+            method: LAKEMethod::StatStat,
             method_specifics: ProcessingM2MethodSpecificsC {
-                kind: ProcessingM2MethodSpecificsKindC::Pm2StatStat,
+                kind: ProcessingM2MethodSpecificsKindC::Pm2StaticDh,
                 data: ProcessingM2MethodSpecificsDataC {
-                    statstat: core::mem::ManuallyDrop::new(ProcessingM2StatStatC {
+                    static_dh: core::mem::ManuallyDrop::new(ProcessingM2StaticDhC {
                         mac_2: Default::default(),
                         id_cred_r: Default::default(),
                     }),
@@ -165,23 +167,23 @@ impl Default for ProcessingM2C {
 impl ProcessingM2C {
     pub fn to_rust(&self) -> ProcessingM2 {
         let method_specifics = match self.method_specifics.kind {
-            ProcessingM2MethodSpecificsKindC::Pm2StatStat => {
+            ProcessingM2MethodSpecificsKindC::Pm2StaticDh => {
                 // SAFETY: Accessing a union field is unsafe. We just matched on
-                // `self.method_specifics.kind == ProcessingM2MethodSpecificsKindC::Pm2StatStat`,
-                // so `data.statstat` is the active variant.
-                let stat = unsafe { &self.method_specifics.data.statstat };
-                ProcessingM2MethodSpecifics::StatStat {
+                // `self.method_specifics.kind == ProcessingM2MethodSpecificsKindC::Pm2StaticDh`,
+                // so `data.static_dh` is the active variant.
+                let stat = unsafe { &self.method_specifics.data.static_dh };
+                ProcessingM2MethodSpecifics::StaticDh {
                     mac_2: stat.mac_2,
                     id_cred_r: stat.id_cred_r.clone(),
                 }
             }
             ProcessingM2MethodSpecificsKindC::Pm2Psk => ProcessingM2MethodSpecifics::Psk {},
-            ProcessingM2MethodSpecificsKindC::Pm2SigSig => {
+            ProcessingM2MethodSpecificsKindC::Pm2Signature => {
                 // SAFETY: Accessing a union field is unsafe. We just matched on
-                // `self.method_specifics.kind == ProcessingM2MethodSpecificsKindC::Pm2SigSig`,
-                // so `data.sigsig` is the active variant.
-                let sig = unsafe { &self.method_specifics.data.sigsig };
-                ProcessingM2MethodSpecifics::SigSig {
+                // `self.method_specifics.kind == ProcessingM2MethodSpecificsKindC::Pm2Signature`,
+                // so `data.signature` is the active variant.
+                let sig = unsafe { &self.method_specifics.data.signature };
+                ProcessingM2MethodSpecifics::Signature {
                     signature_2: sig.signature_2.clone(),
                     id_cred_r: sig.id_cred_r.clone(),
                 }
@@ -189,6 +191,7 @@ impl ProcessingM2C {
         };
 
         ProcessingM2 {
+            method: self.method,
             method_specifics,
             prk_2e: self.prk_2e,
             th_2: self.th_2,
@@ -207,6 +210,7 @@ impl ProcessingM2C {
             panic!("processing_m2_c is null");
         }
 
+        (*processing_m2_c).method = processing_m2.method;
         (*processing_m2_c).prk_2e = processing_m2.prk_2e;
         (*processing_m2_c).th_2 = processing_m2.th_2;
         (*processing_m2_c).x = processing_m2.x;
@@ -217,11 +221,11 @@ impl ProcessingM2C {
         (*processing_m2_c).c_r = c_r[0];
 
         match processing_m2.method_specifics {
-            ProcessingM2MethodSpecifics::StatStat { mac_2, id_cred_r } => {
+            ProcessingM2MethodSpecifics::StaticDh { mac_2, id_cred_r } => {
                 (*processing_m2_c).method_specifics = ProcessingM2MethodSpecificsC {
-                    kind: ProcessingM2MethodSpecificsKindC::Pm2StatStat,
+                    kind: ProcessingM2MethodSpecificsKindC::Pm2StaticDh,
                     data: ProcessingM2MethodSpecificsDataC {
-                        statstat: core::mem::ManuallyDrop::new(ProcessingM2StatStatC {
+                        static_dh: core::mem::ManuallyDrop::new(ProcessingM2StaticDhC {
                             mac_2: mac_2,
                             id_cred_r: id_cred_r,
                         }),
@@ -236,14 +240,14 @@ impl ProcessingM2C {
                     },
                 };
             }
-            ProcessingM2MethodSpecifics::SigSig {
+            ProcessingM2MethodSpecifics::Signature {
                 signature_2,
                 id_cred_r,
             } => {
                 (*processing_m2_c).method_specifics = ProcessingM2MethodSpecificsC {
-                    kind: ProcessingM2MethodSpecificsKindC::Pm2SigSig,
+                    kind: ProcessingM2MethodSpecificsKindC::Pm2Signature,
                     data: ProcessingM2MethodSpecificsDataC {
-                        sigsig: core::mem::ManuallyDrop::new(ProcessingM2SigSigC {
+                        signature: core::mem::ManuallyDrop::new(ProcessingM2SignatureC {
                             signature_2,
                             id_cred_r,
                         }),
@@ -286,12 +290,12 @@ impl CredentialC {
 
 #[repr(C)]
 pub enum ProcessedM2MethodSpecificsKindC {
-    Prm2StatStat,
+    Prm2StaticDh,
     Prm2Psk,
-    Prm2SigSig,
+    Prm2Signature,
 }
 #[repr(C)]
-pub struct ProcessedM2StatStatC {}
+pub struct ProcessedM2StaticDhC {}
 
 #[repr(C)]
 pub struct ProcessedM2PskC {
@@ -299,13 +303,13 @@ pub struct ProcessedM2PskC {
 }
 
 #[repr(C)]
-pub struct ProcessedM2SigSigC {}
+pub struct ProcessedM2SignatureC {}
 
 #[repr(C)]
 pub union ProcessedM2MethodSpecificsDataC {
-    pub statstat: core::mem::ManuallyDrop<ProcessedM2StatStatC>,
+    pub static_dh: core::mem::ManuallyDrop<ProcessedM2StaticDhC>,
     pub psk: core::mem::ManuallyDrop<ProcessedM2PskC>,
-    pub sigsig: core::mem::ManuallyDrop<ProcessedM2SigSigC>,
+    pub signature: core::mem::ManuallyDrop<ProcessedM2SignatureC>,
 }
 
 #[repr(C)]
@@ -326,9 +330,9 @@ impl Default for ProcessedM2C {
     fn default() -> Self {
         Self {
             method_specifics: ProcessedM2MethodSpecificsC {
-                kind: ProcessedM2MethodSpecificsKindC::Prm2StatStat,
+                kind: ProcessedM2MethodSpecificsKindC::Prm2StaticDh,
                 data: ProcessedM2MethodSpecificsDataC {
-                    statstat: core::mem::ManuallyDrop::new(ProcessedM2StatStatC {}),
+                    static_dh: core::mem::ManuallyDrop::new(ProcessedM2StaticDhC {}),
                 },
             },
             prk_3e2m: Default::default(),
@@ -344,8 +348,8 @@ impl ProcessedM2C {
         i: Option<lakers::crypto::SignSecretKeyOf<lakers_crypto::Crypto>>,
     ) -> Result<ProcessedM2<lakers_crypto::Crypto>, LAKEError> {
         let method_specifics = match self.method_specifics.kind {
-            ProcessedM2MethodSpecificsKindC::Prm2StatStat => {
-                ProcessedM2MethodSpecifics::StatStat {}
+            ProcessedM2MethodSpecificsKindC::Prm2StaticDh => {
+                ProcessedM2MethodSpecifics::StaticDh {}
             }
             ProcessedM2MethodSpecificsKindC::Prm2Psk => {
                 // SAFETY: Accessing a union field is unsafe. We just matched on
@@ -356,9 +360,11 @@ impl ProcessedM2C {
                     cred_r: psk.cred_r.to_rust(),
                 }
             }
-            ProcessedM2MethodSpecificsKindC::Prm2SigSig => ProcessedM2MethodSpecifics::SigSig {
-                i: i.ok_or(LAKEError::MissingIdentity)?,
-            },
+            ProcessedM2MethodSpecificsKindC::Prm2Signature => {
+                ProcessedM2MethodSpecifics::Signature {
+                    i: i.ok_or(LAKEError::MissingIdentity)?,
+                }
+            }
         };
 
         Ok(ProcessedM2 {
@@ -382,11 +388,11 @@ impl ProcessedM2C {
         (*processed_m2_c).th_3 = processed_m2.th_3;
 
         match processed_m2.method_specifics {
-            ProcessedM2MethodSpecifics::StatStat {} => {
+            ProcessedM2MethodSpecifics::StaticDh {} => {
                 (*processed_m2_c).method_specifics = ProcessedM2MethodSpecificsC {
-                    kind: ProcessedM2MethodSpecificsKindC::Prm2StatStat,
+                    kind: ProcessedM2MethodSpecificsKindC::Prm2StaticDh,
                     data: ProcessedM2MethodSpecificsDataC {
-                        statstat: core::mem::ManuallyDrop::new(ProcessedM2StatStatC {}),
+                        static_dh: core::mem::ManuallyDrop::new(ProcessedM2StaticDhC {}),
                     },
                 };
             }
@@ -401,11 +407,11 @@ impl ProcessedM2C {
                     },
                 };
             }
-            ProcessedM2MethodSpecifics::SigSig { .. } => {
+            ProcessedM2MethodSpecifics::Signature { .. } => {
                 (*processed_m2_c).method_specifics = ProcessedM2MethodSpecificsC {
-                    kind: ProcessedM2MethodSpecificsKindC::Prm2SigSig,
+                    kind: ProcessedM2MethodSpecificsKindC::Prm2Signature,
                     data: ProcessedM2MethodSpecificsDataC {
-                        sigsig: core::mem::ManuallyDrop::new(ProcessedM2SigSigC {}),
+                        signature: core::mem::ManuallyDrop::new(ProcessedM2SignatureC {}),
                     },
                 };
             }

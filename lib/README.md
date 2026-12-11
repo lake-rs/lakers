@@ -43,8 +43,8 @@ constrained scenarios, such as in Internet of Things environments.
 - support for LAKE extensions,
   including [zero-touch authorization](https://datatracker.ietf.org/doc/draft-ietf-lake-authz/)
 
-It currently supports authentication mode STAT-STAT and Cipher Suite 2 (AES-CCM-16-64-128, SHA-256, 8, P-256, ES256,
-AES-CCM-16-64-128, SHA-256).
+It currently supports methods 0-3 (signature and static DH authentication, RFC 9528), method 4 (PSK, [draft-ietf-lake-edhoc-psk](https://datatracker.ietf.org/doc/draft-ietf-lake-edhoc-psk/))
+and Cipher Suite 2 (AES-CCM-16-64-128, SHA-256, 8, P-256, ES256, AES-CCM-16-64-128, SHA-256).
 
 # Getting started
 

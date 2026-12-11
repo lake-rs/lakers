@@ -263,6 +263,8 @@ impl ConnId {
 #[non_exhaustive]
 pub enum LAKEMethod {
     SigSig = 0,
+    SigStat = 1,
+    StatSig = 2,
     StatStat = 3,
     PSK = 4,
 }
@@ -273,6 +275,8 @@ impl TryFrom<u8> for LAKEMethod {
     fn try_from(value: u8) -> Result<Self, Self::Error> {
         match value {
             0 => Ok(LAKEMethod::SigSig),
+            1 => Ok(LAKEMethod::SigStat),
+            2 => Ok(LAKEMethod::StatSig),
             3 => Ok(LAKEMethod::StatStat),
             4 => Ok(LAKEMethod::PSK),
             _ => Err(LAKEError::UnsupportedMethod),
@@ -342,8 +346,8 @@ pub struct WaitM2 {
 }
 #[derive(Debug)]
 pub enum WaitM3MethodSpecifics {
-    StatStat {},
-    SigSig {},
+    StaticDh {},
+    Signature {},
     Psk { cred_r: Credential },
 }
 #[derive(Debug)]
@@ -356,11 +360,11 @@ pub struct WaitM3 {
 
 /// Method-specific details required to prepare LAKE message_2.
 pub enum PrepareMessage2Details<'a, Crypto: Cal> {
-    StatStat {
+    StaticDh {
         r: &'a BytesP256ElemLen,
         cred_transfer: CredentialTransfer,
     },
-    SigSig {
+    Signature {
         r: &'a SignSecretKeyOf<Crypto>,
         cred_transfer: CredentialTransfer,
     },
@@ -383,12 +387,12 @@ impl<Crypto: Cal> Copy for PrepareMessage2Details<'_, Crypto> {}
 impl<Crypto: Cal> core::fmt::Debug for PrepareMessage2Details<'_, Crypto> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
-            Self::StatStat { cred_transfer, .. } => f
-                .debug_struct("StatStat")
+            Self::StaticDh { cred_transfer, .. } => f
+                .debug_struct("StaticDh")
                 .field("cred_transfer", cred_transfer)
                 .finish_non_exhaustive(),
-            Self::SigSig { cred_transfer, .. } => f
-                .debug_struct("SigSig")
+            Self::Signature { cred_transfer, .. } => f
+                .debug_struct("Signature")
                 .field("cred_transfer", cred_transfer)
                 .finish_non_exhaustive(),
             Self::Psk => f.write_str("Psk"),
@@ -399,11 +403,11 @@ impl<Crypto: Cal> core::fmt::Debug for PrepareMessage2Details<'_, Crypto> {
 #[derive(Debug)]
 #[repr(C)]
 pub enum ProcessingM2MethodSpecifics {
-    StatStat {
+    StaticDh {
         mac_2: BytesMac2,
         id_cred_r: IdCred,
     },
-    SigSig {
+    Signature {
         signature_2: BufferSignature,
         id_cred_r: IdCred,
     },
@@ -412,6 +416,7 @@ pub enum ProcessingM2MethodSpecifics {
 #[derive(Debug)]
 #[repr(C)]
 pub struct ProcessingM2 {
+    pub method: LAKEMethod,
     pub method_specifics: ProcessingM2MethodSpecifics,
     pub prk_2e: BytesHashLen,
     pub th_2: BytesHashLen,
@@ -424,15 +429,15 @@ pub struct ProcessingM2 {
 
 #[derive(Debug)]
 pub enum ParsedMessage2Details {
-    StatStat { id_cred_r: IdCred },
-    SigSig { id_cred_r: IdCred },
+    StaticDh { id_cred_r: IdCred },
+    Signature { id_cred_r: IdCred },
     Psk {},
 }
 
 #[repr(C)]
 pub enum ProcessedM2MethodSpecifics<Crypto: Cal> {
-    StatStat {},
-    SigSig { i: SignSecretKeyOf<Crypto> },
+    StaticDh {},
+    Signature { i: SignSecretKeyOf<Crypto> },
     Psk { cred_r: Credential },
 }
 
@@ -441,8 +446,8 @@ pub enum ProcessedM2MethodSpecifics<Crypto: Cal> {
 impl<Crypto: Cal> core::fmt::Debug for ProcessedM2MethodSpecifics<Crypto> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
-            Self::StatStat {} => f.debug_struct("StatStat").finish(),
-            Self::SigSig { .. } => f.debug_struct("SigSig").finish_non_exhaustive(),
+            Self::StaticDh {} => f.debug_struct("StaticDh").finish(),
+            Self::Signature { .. } => f.debug_struct("Signature").finish_non_exhaustive(),
             Self::Psk { cred_r } => f.debug_struct("Psk").field("cred_r", cred_r).finish(),
         }
     }
@@ -471,11 +476,11 @@ impl<Crypto: Cal> core::fmt::Debug for ProcessedM2<Crypto> {
 }
 #[derive(Debug)]
 pub enum ProcessingM3MethodSpecifics {
-    StatStat {
+    StaticDh {
         mac_3: BytesMac3,
         id_cred_i: IdCred,
     },
-    SigSig {
+    Signature {
         signature_3: BufferSignature,
         id_cred_i: IdCred,
     },
