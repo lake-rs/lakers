@@ -15,8 +15,8 @@ use lakers_shared::{
     ProcessingM3MethodSpecifics, ResponderStart, WaitM2, WaitM3, WaitM3MethodSpecifics, WaitM4,
     AES_CCM_TAG_LEN, CBOR_BYTE_STRING, CBOR_MAJOR_ARRAY, CBOR_MAJOR_BYTE_STRING,
     CBOR_MAJOR_TEXT_STRING, CBOR_UINT_1BYTE, LAKE_SUPPORTED_SUITES, MAC_LENGTH_2, MAC_LENGTH_3,
-    MAC_LENGTH_SIG, MAX_BUFFER_LEN, MAX_EAD_LEN, MAX_KDF_CONTEXT_LEN, MAX_MESSAGE_SIZE_LEN,
-    MAX_SUITES_LEN, P256_ELEM_LEN, SHA256_DIGEST_LEN,
+    MAC_LENGTH_SIG, MAX_BUFFER_LEN, MAX_KDF_CONTEXT_LEN, MAX_MESSAGE_SIZE_LEN, MAX_SUITES_LEN,
+    P256_ELEM_LEN, SHA256_DIGEST_LEN,
 };
 mod psk;
 mod sig;
@@ -610,7 +610,8 @@ enum Th4Input<'a> {
     Psk {
         id_cred: &'a [u8],
         cred_r: &'a [u8],
-        ead_3: &'a EadItems,
+        /// Encoded EAD_3, i.e. PLAINTEXT_3B as sent or received.
+        ead_3: &'a [u8],
     },
 }
 fn compute_th_4(
@@ -630,11 +631,9 @@ fn compute_th_4(
             cred_r,
             ead_3,
         } => {
-            let mut ead_buf = LakeBuffer::<MAX_EAD_LEN>::new();
-            ead_3.encode(&mut ead_buf).unwrap();
             // TH_3 || ID_CRED_PSK || EAD_3 || CRED_I || CRED_R
             hash.update(id_cred);
-            hash.update(ead_buf.as_slice());
+            hash.update(ead_3);
             hash.update(cred_i);
             hash.update(cred_r);
         }
@@ -1256,7 +1255,7 @@ mod tests {
     use lakers_crypto::default_crypto;
     use lakers_shared::{
         decode_plaintext_2, decode_plaintext_3, parse_eads, parse_message_3, parse_suites_i,
-        BytesMac2, BytesMac3, CBORDecoder, EADItem, MAX_KDF_CONTEXT_LEN,
+        BytesMac2, BytesMac3, CBORDecoder, EADItem, MAX_EAD_LEN, MAX_KDF_CONTEXT_LEN,
     };
     // test vectors (TV)
 
@@ -1747,10 +1746,43 @@ mod tests {
             Th4Input::Psk {
                 id_cred: &ID_CRED_PSK_TV,
                 cred_r: &CRED_R_PSK_TV,
-                ead_3: &EadItems::new(),
+                ead_3: &[],
             },
         );
         assert_eq!(th_4, TH_4_PSK_TV);
+    }
+
+    #[test]
+    fn test_compute_th_4_psk_ead_3_longer_than_max_ead_len() {
+        // Two non-critical items with label 1 and a 600-byte bstr value each; together longer
+        // than MAX_EAD_LEN, also with large_buffers.
+        let mut ead_3 = LakeBuffer::<1208>::new();
+        for _ in 0..2 {
+            ead_3.extend_from_slice(&[0x01, 0x59, 0x02, 0x58]).unwrap();
+            ead_3.extend_from_slice(&[0xa5; 600]).unwrap();
+        }
+        assert!(ead_3.len() > MAX_EAD_LEN);
+
+        // TH_3 || ID_CRED_PSK || EAD_3 || CRED_I || CRED_R
+        let mut input = LakeBuffer::<1321>::new();
+        input.extend_from_slice(&[0x58, 0x20]).unwrap();
+        input.extend_from_slice(&TH_3_PSK_TV).unwrap();
+        input.extend_from_slice(&[0x10]).unwrap();
+        input.extend_from_slice(ead_3.as_slice()).unwrap();
+        input.extend_from_slice(&CRED_I_PSK_TV).unwrap();
+        input.extend_from_slice(&CRED_R_PSK_TV).unwrap();
+
+        let th_4 = compute_th_4(
+            &mut default_crypto(),
+            &TH_3_PSK_TV,
+            &CRED_I_PSK_TV,
+            Th4Input::Psk {
+                id_cred: &ID_CRED_PSK_TV,
+                cred_r: &CRED_R_PSK_TV,
+                ead_3: ead_3.as_slice(),
+            },
+        );
+        assert_eq!(th_4, sha256_digest(&mut default_crypto(), input.as_slice()));
     }
 
     #[test]

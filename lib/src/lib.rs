@@ -927,6 +927,50 @@ mod test {
         assert_eq!(i_oscore_salt, r_oscore_salt);
     }
 
+    // With large_buffers, MAX_EAD_LEN equals MAX_MESSAGE_SIZE_LEN, so such an EAD_3 cannot fit
+    // in message_3.
+    #[cfg(all(feature = "test-ead-none", not(feature = "large_buffers")))]
+    #[test]
+    fn test_handshake_psk_ead_3_longer_than_max_ead_len() {
+        let cred_i = Credential::parse_ccs_symmetric(CRED_I_PSK.try_into().unwrap()).unwrap();
+        let cred_r = Credential::parse_ccs_symmetric(CRED_R_PSK.try_into().unwrap()).unwrap();
+
+        let item = EADItem::new_full(1, false, Some(&[0xa5; MAX_EAD_LEN / 2])).unwrap();
+        let mut ead_3 = EadItems::new();
+        ead_3.try_push(item.clone()).unwrap();
+        ead_3.try_push(item).unwrap();
+
+        let initiator =
+            LakeInitiator::new(default_crypto(), LAKEMethod::PSK, LAKESuite::CipherSuite2);
+        let responder =
+            LakeResponder::new(default_crypto(), ResponderIdentity::Psk, cred_r.clone());
+
+        let (initiator, message_1) = initiator.prepare_message_1(None, &EadItems::new()).unwrap();
+        let (responder, _c_i, _ead_1) = responder.process_message_1(&message_1).unwrap();
+        let (responder, message_2) = responder
+            .prepare_message_2(CredentialTransfer::ByReference, None, &EadItems::new())
+            .unwrap();
+
+        let (mut initiator, _c_r, _ead_2) = initiator.parse_message_2(&message_2).unwrap();
+        initiator
+            .set_identity(InitiatorIdentity::Psk, cred_i.clone())
+            .unwrap();
+        let initiator = initiator.verify_message_2(Some(cred_r)).unwrap();
+        let (_initiator, message_3, i_prk_out) = initiator
+            .prepare_message_3(CredentialTransfer::ByReference, &ead_3)
+            .unwrap();
+
+        let (responder, _id_cred_i, r_ead_3) = responder
+            .parse_message_3_with_credential_lookup(&message_3, |id| {
+                credential_check_or_fetch(Some(cred_i.clone()), id.clone())
+            })
+            .unwrap();
+        assert_eq!(r_ead_3.len(), 2);
+        let (_responder, r_prk_out) = responder.verify_message_3(cred_i).unwrap();
+
+        assert_eq!(i_prk_out, r_prk_out);
+    }
+
     #[test]
     fn test_forged_cred_i_psk_credential_lookup_or_fetch() {
         let cred_i = Credential::parse_ccs_symmetric(CRED_I_PSK.try_into().unwrap()).unwrap();
