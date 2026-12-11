@@ -131,7 +131,7 @@ pub(crate) fn r_verify_message_3_sig(
         Th4Input::Stat {
             plaintext_3: &state.plaintext_3,
         },
-    );
+    )?;
 
     Ok(VerifiedMessage3 { prk_4e3m, th_4 })
 }
@@ -262,7 +262,7 @@ pub(crate) fn i_prepare_message_3_sig<C: Cal>(
         Th4Input::Stat {
             plaintext_3: &plaintext_3,
         },
-    );
+    )?;
 
     Ok(PreparedMessage3 { message_3, th_4 })
 }

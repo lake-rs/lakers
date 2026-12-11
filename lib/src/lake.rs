@@ -15,8 +15,8 @@ use lakers_shared::{
     ProcessingM3MethodSpecifics, ResponderStart, WaitM2, WaitM3, WaitM3MethodSpecifics, WaitM4,
     AES_CCM_TAG_LEN, CBOR_BYTE_STRING, CBOR_MAJOR_ARRAY, CBOR_MAJOR_BYTE_STRING,
     CBOR_MAJOR_TEXT_STRING, CBOR_UINT_1BYTE, LAKE_SUPPORTED_SUITES, MAC_LENGTH_2, MAC_LENGTH_3,
-    MAC_LENGTH_SIG, MAX_BUFFER_LEN, MAX_EAD_LEN, MAX_KDF_CONTEXT_LEN, MAX_MESSAGE_SIZE_LEN,
-    MAX_SUITES_LEN, P256_ELEM_LEN, SHA256_DIGEST_LEN,
+    MAC_LENGTH_SIG, MAX_BUFFER_LEN, MAX_KDF_CONTEXT_LEN, MAX_MESSAGE_SIZE_LEN, MAX_SUITES_LEN,
+    P256_ELEM_LEN, SHA256_DIGEST_LEN,
 };
 mod psk;
 mod sig;
@@ -618,7 +618,7 @@ fn compute_th_4(
     th_3: &BytesHashLen,
     cred_i: &[u8],
     input: Th4Input<'_>,
-) -> BytesHashLen {
+) -> Result<BytesHashLen, LAKEError> {
     let mut hash = Sha256::new(crypto);
 
     hash.update(&[CBOR_BYTE_STRING, th_3.len() as u8]);
@@ -630,11 +630,13 @@ fn compute_th_4(
             cred_r,
             ead_3,
         } => {
-            let mut ead_buf = LakeBuffer::<MAX_EAD_LEN>::new();
-            ead_3.encode(&mut ead_buf).unwrap();
             // TH_3 || ID_CRED_PSK || EAD_3 || CRED_I || CRED_R
             hash.update(id_cred);
-            hash.update(ead_buf.as_slice());
+            // Hashed item by item: EAD_3 from a received message_3 may exceed
+            // MAX_EAD_LEN in total.
+            for ead_item in ead_3 {
+                hash.update(ead_item.encode()?.as_slice());
+            }
             hash.update(cred_i);
             hash.update(cred_r);
         }
@@ -644,7 +646,7 @@ fn compute_th_4(
         }
     }
 
-    hash.finalize()
+    Ok(hash.finalize())
 }
 
 // TODO: consider moving this to a new 'lake crypto primitives' module
@@ -1256,7 +1258,7 @@ mod tests {
     use lakers_crypto::default_crypto;
     use lakers_shared::{
         decode_plaintext_2, decode_plaintext_3, parse_eads, parse_message_3, parse_suites_i,
-        BytesMac2, BytesMac3, CBORDecoder, EADItem, MAX_KDF_CONTEXT_LEN,
+        BytesMac2, BytesMac3, CBORDecoder, EADItem, MAX_EAD_LEN, MAX_KDF_CONTEXT_LEN,
     };
     // test vectors (TV)
 
@@ -1734,7 +1736,8 @@ mod tests {
             Th4Input::Stat {
                 plaintext_3: &PLAINTEXT_3_TV,
             },
-        );
+        )
+        .unwrap();
         assert_eq!(th_4, TH_4_TV);
     }
 
@@ -1749,8 +1752,73 @@ mod tests {
                 cred_r: &CRED_R_PSK_TV,
                 ead_3: &EadItems::new(),
             },
-        );
+        )
+        .unwrap();
         assert_eq!(th_4, TH_4_PSK_TV);
+    }
+
+    #[test]
+    fn test_compute_th_4_psk_ead_3_longer_than_max_ead_len() {
+        // Each item fits an EADBuffer; together they exceed MAX_EAD_LEN.
+        let item =
+            EADItem::new_full(EAD_DUMMY_LABEL_TV, false, Some(&[0xa5; MAX_EAD_LEN / 2])).unwrap();
+        let mut ead_3 = EadItems::new();
+        ead_3.try_push(item.clone()).unwrap();
+        ead_3.try_push(item.clone()).unwrap();
+        let encoded = item.encode().unwrap();
+        assert!(2 * encoded.len() > MAX_EAD_LEN);
+
+        let mut input = LakeBuffer::<{ 4 * MAX_EAD_LEN }>::new();
+        input
+            .extend_from_slice(&[CBOR_BYTE_STRING, SHA256_DIGEST_LEN as u8])
+            .unwrap();
+        input.extend_from_slice(&TH_3_PSK_TV).unwrap();
+        input.extend_from_slice(&ID_CRED_PSK_TV).unwrap();
+        input.extend_from_slice(encoded.as_slice()).unwrap();
+        input.extend_from_slice(encoded.as_slice()).unwrap();
+        input.extend_from_slice(&CRED_I_PSK_TV).unwrap();
+        input.extend_from_slice(&CRED_R_PSK_TV).unwrap();
+
+        let th_4 = compute_th_4(
+            &mut default_crypto(),
+            &TH_3_PSK_TV,
+            &CRED_I_PSK_TV,
+            Th4Input::Psk {
+                id_cred: &ID_CRED_PSK_TV,
+                cred_r: &CRED_R_PSK_TV,
+                ead_3: &ead_3,
+            },
+        );
+        assert_eq!(
+            th_4,
+            Ok(sha256_digest(&mut default_crypto(), input.as_slice()))
+        );
+    }
+
+    #[test]
+    fn test_compute_th_4_psk_rejects_unencodable_ead_item() {
+        // The value fills the EADBuffer, so the label no longer fits.
+        const HEAD: usize = if MAX_EAD_LEN - 2 <= u8::MAX as usize {
+            2
+        } else {
+            3
+        };
+        let item =
+            EADItem::new_full(EAD_DUMMY_LABEL_TV, false, Some(&[0; MAX_EAD_LEN - HEAD])).unwrap();
+        let mut ead_3 = EadItems::new();
+        ead_3.try_push(item).unwrap();
+
+        let th_4 = compute_th_4(
+            &mut default_crypto(),
+            &TH_3_PSK_TV,
+            &CRED_I_PSK_TV,
+            Th4Input::Psk {
+                id_cred: &ID_CRED_PSK_TV,
+                cred_r: &CRED_R_PSK_TV,
+                ead_3: &ead_3,
+            },
+        );
+        assert_eq!(th_4, Err(LAKEError::EadTooLongError));
     }
 
     #[test]
@@ -2685,7 +2753,8 @@ mod rfc9529_method0 {
             Th4Input::Stat {
                 plaintext_3: &plaintext_3,
             },
-        );
+        )
+        .unwrap();
         assert_eq!(th_4, TH_4);
     }
 
