@@ -133,7 +133,7 @@ pub(crate) fn r_verify_message_3_psk(
         Th4Input::Psk {
             id_cred: id_cred_psk.as_encoded_value(),
             cred_r: cred_r.bytes.as_slice(),
-            ead_3: &state.ead_3,
+            plaintext_3b: &state.plaintext_3,
         },
     );
     Ok(VerifiedMessage3 { prk_4e3m, th_4 })
@@ -236,7 +236,7 @@ pub(crate) fn i_prepare_message_3_psk<C: Cal>(
         Th4Input::Psk {
             id_cred: id_cred_psk.as_encoded_value(),
             cred_r: cred_r.bytes.as_slice(),
-            ead_3: ead_3,
+            plaintext_3b: &plaintext_3,
         },
     );
     Ok(PreparedMessage3 { message_3, th_4 })
