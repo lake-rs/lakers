@@ -35,6 +35,9 @@ pub use consts::*;
 mod error;
 pub use error::*;
 
+mod conn_id;
+pub use conn_id::*;
+
 #[cfg(feature = "python-bindings")]
 use pyo3::prelude::*;
 mod psk;
@@ -93,170 +96,6 @@ pub type BytesEncStructureLen = [u8; ENC_STRUCTURE_LEN];
 pub type BytesMac = [u8; MAC_LENGTH];
 pub type BytesVoucher = [u8; VOUCHER_LEN];
 pub type EADBuffer = LakeBuffer<MAX_EAD_LEN>;
-
-/// Value of C_R or C_I, as chosen by ourself or the peer.
-///
-/// Semantically, this is a byte string of some length.
-///
-/// Its legal values are constrained to only contain a single CBOR item that is either a byte
-/// string or a number in -24..=23, all in preferred encoding.
-#[derive(Debug, PartialEq, Eq, Copy, Clone)]
-pub struct ConnId([u8; MAX_CONNID_ENCODED_LEN]);
-// Secret key material and must not be printable or comparable
-
-/// Classifier for the content of [`ConnId`]; used internally in its implementation.
-enum ConnIdType {
-    /// The ID contains a single positive or negative number, expressed in its first byte.
-    SingleByte,
-    /// The ID contains a byte string, and the first byte of the ID indicates its length.
-    ///
-    /// It is expected that if longer connection IDs than 1+0+n are ever supported, this will be
-    /// renamed to ByteString10n, and longer variants get their own class.
-    ByteString(u8),
-}
-
-impl ConnIdType {
-    const _IMPL_CONSTRAINTS: () = assert!(
-        MAX_CONNID_ENCODED_LEN <= 1 + 23,
-        "Longer connection IDs require more elaborate decoding here"
-    );
-
-    /// Returns a classifier based on an initial byte.
-    ///
-    /// Its signature will need to change if ever connection IDs longer than 1+0+n are supported.
-    const fn classify(byte: u8) -> Option<Self> {
-        if byte >> 5 <= 1 && byte & 0x1f < 24 {
-            return Some(ConnIdType::SingleByte);
-        } else if byte >> 5 == 2 && byte & 0x1f < 24 {
-            return Some(ConnIdType::ByteString(byte & 0x1f));
-        }
-        None
-    }
-
-    /// Returns the number of bytes in the [`ConnId`]'s buffer.
-    fn length(&self) -> usize {
-        match self {
-            ConnIdType::SingleByte => 1,
-            ConnIdType::ByteString(n) => 1 + *n as usize,
-        }
-    }
-}
-
-impl ConnId {
-    /// Construct a ConnId from the result of [`cbor_decoder::int_raw`], which is a
-    /// byte that represents a single positive or negative CBOR integer encoded in the 5 bits minor
-    /// type.
-    ///
-    /// Evolving from u8-only values, this could later interact with the decoder directly.
-    #[deprecated(
-        note = "This API is only capable of generating a limited sub-set of the supported identifiers."
-    )]
-    pub const fn from_int_raw(raw: u8) -> Self {
-        debug_assert!(raw >> 5 <= 1, "Major type is not an integer");
-        debug_assert!(raw & 0x1f < 24, "Value is not immediate");
-        // We might allow '' (the empty bytes tring, byte 40) as well, but the again, this API is
-        // already deprecated.
-        let mut s = [0; MAX_CONNID_ENCODED_LEN];
-        s[0] = raw;
-        Self(s)
-    }
-
-    /// The connection ID classification of this connection ID
-    ///
-    /// Due to the invariants of this type, this classification infallible.
-    fn classify(&self) -> ConnIdType {
-        let Some(t) = ConnIdType::classify(self.0[0]) else {
-            unreachable!("Type invariant requires valid classification")
-        };
-        t
-    }
-
-    /// Read a connection identifier from a given decoder.
-    ///
-    /// It is an error for the decoder to read anything but a small integer or a byte string, to
-    /// exceed the maximum allowed ConnId length, or to contain a byte string that should have been
-    /// encoded as a small integer.
-    pub fn from_decoder(decoder: &mut CBORDecoder<'_>) -> Result<Self, CBORError> {
-        let mut s = [0; MAX_CONNID_ENCODED_LEN];
-        let len = ConnIdType::classify(decoder.current()?)
-            .ok_or(CBORError::DecodingError)?
-            .length();
-        if len > MAX_CONNID_ENCODED_LEN {
-            return Err(CBORError::DecodingError);
-        }
-        s[..len].copy_from_slice(decoder.read_slice(len)?);
-        Ok(Self(s))
-    }
-
-    /// The bytes that form the identifier (an arbitrary byte string)
-    pub fn as_slice(&self) -> &[u8] {
-        match self.classify() {
-            ConnIdType::SingleByte => &self.0[..1],
-            ConnIdType::ByteString(n) => &self.0[1..1 + usize::from(n)],
-        }
-    }
-
-    /// The CBOR encoding of the identifier.
-    ///
-    /// For the 48 compact connection identifiers -24..=23, this is identical to the slice
-    /// representation:
-    ///
-    /// ```
-    /// # use lakers_shared::ConnId;
-    /// let c_i = ConnId::from_slice(&[0x04]).unwrap();
-    /// assert_eq!(c_i.as_cbor(), &[0x04]);
-    /// ```
-    ///
-    /// For other IDs, this contains an extra byte header:
-    ///
-    /// ```
-    /// # use lakers_shared::ConnId;
-    /// let c_i = ConnId::from_slice(&[0xff]).unwrap();
-    /// assert_eq!(c_i.as_cbor(), &[0x41, 0xff]);
-    /// ```
-    pub fn as_cbor(&self) -> &[u8] {
-        &self.0[..self.classify().length()]
-    }
-
-    /// Try to construct a [`ConnId`] from a slice that represents its string value.
-    ///
-    /// This is the inverse of [Self::as_slice], and returns None if the identifier is too long
-    /// (or, if only the compact 48 values are supported, outside of that range).
-    ///
-    /// ```
-    /// # use lakers_shared::ConnId;
-    /// let c_i = &[0x04];
-    /// let c_i = ConnId::from_slice(c_i).unwrap();
-    /// assert!(c_i.as_slice() == &[0x04]);
-    ///
-    /// let c_i = ConnId::from_slice(&[0x12, 0x34]).unwrap();
-    /// assert!(c_i.as_slice() == &[0x12, 0x34]);
-    /// ```
-    pub const fn from_slice(input: &[u8]) -> Option<Self> {
-        if input.len() > MAX_CONNID_ENCODED_LEN - 1 {
-            None
-        } else {
-            let mut s = [0; MAX_CONNID_ENCODED_LEN];
-            if input.len() == 1
-                && matches!(ConnIdType::classify(input[0]), Some(ConnIdType::SingleByte))
-            {
-                s[0] = input[0];
-            } else {
-                // This could be split_at_mut (eg. `let (first, tail) = s.split_at_mut(1);` if not
-                // for hax
-                s[0] = input.len() as u8 | 0x40;
-                // This could be a [input.len..].copy_from_slice() if not for const, and a
-                // split_at_mut if not for hax.
-                let mut i = 0;
-                while i < input.len() {
-                    s[1 + i] = input[i];
-                    i = i + 1;
-                }
-            }
-            Some(Self(s))
-        }
-    }
-}
 
 #[derive(PartialEq, Debug, Copy, Clone)]
 #[repr(C)]
@@ -1214,7 +1053,9 @@ mod cbor_decoder {
         DecodingError,
     }
 
+    #[hax_lib::attributes]
     impl From<CBORError> for LAKEError {
+        #[hax_lib::ensures(|_| true)]
         fn from(error: CBORError) -> Self {
             match error {
                 CBORError::DecodingError => LAKEError::ParsingError,
@@ -1232,11 +1073,20 @@ mod cbor_decoder {
         pos: usize,
     }
 
+    #[hax_lib::attributes]
     impl<'a> CBORDecoder<'a> {
+        #[hax_lib::ensures(|_| true)]
+        pub const fn invariant(&self) -> bool {
+            self.pos <= self.buf.len()
+        }
+
+        #[hax_lib::ensures(|d| d.invariant())]
         pub fn new(bytes: &'a [u8]) -> Self {
             CBORDecoder { buf: bytes, pos: 0 }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         fn read(&mut self) -> Result<u8, CBORError> {
             if let Some(b) = self.buf.get(self.pos) {
                 self.pos += 1;
@@ -1246,28 +1096,32 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Consume and return *n* bytes starting at the current position.
         pub fn read_slice(&mut self, n: usize) -> Result<&'a [u8], CBORError> {
-            if let Some(b) = self
-                .pos
-                .checked_add(n)
-                .and_then(|end| self.buf.get(self.pos..end))
-            {
-                self.pos += n;
+            let Some(end) = self.pos.checked_add(n) else {
+                return Err(CBORError::DecodingError);
+            };
+            if let Some(b) = self.buf.get(self.pos..end) {
+                self.pos = end;
                 Ok(b)
             } else {
                 Err(CBORError::DecodingError)
             }
         }
 
+        #[hax_lib::ensures(|_| true)]
         pub fn position(&self) -> usize {
             self.pos
         }
 
+        #[hax_lib::ensures(|_| true)]
         pub fn finished(&self) -> bool {
             self.pos == self.buf.len()
         }
 
+        #[hax_lib::ensures(|_| true)]
         pub fn ensure_finished(&self) -> Result<(), CBORError> {
             if self.finished() {
                 Ok(())
@@ -1276,6 +1130,7 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::ensures(|_| true)]
         pub fn remaining_buffer(&self) -> Result<&[u8], CBORError> {
             if let Some(buffer) = self.buf.get(self.pos..) {
                 Ok(buffer)
@@ -1284,6 +1139,7 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::ensures(|_| true)]
         /// Get the byte at the current position.
         pub fn current(&self) -> Result<u8, CBORError> {
             if let Some(b) = self.buf.get(self.pos) {
@@ -1293,6 +1149,8 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Decode a `u8` value.
         pub fn u8(&mut self) -> Result<u8, CBORError> {
             let n = self.read()?;
@@ -1306,6 +1164,8 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Decode an `i8` value.
         pub fn i8(&mut self) -> Result<i8, CBORError> {
             let n = self.read()?;
@@ -1332,6 +1192,8 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Decode up to 16 bit (1+2 byte) of an unsigned or negative integer into an i32
         pub fn i32_limited(&mut self) -> Result<i32, CBORError> {
             let (major, argument) = self.read_major_argument16()?;
@@ -1343,6 +1205,8 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Decodes a major type and up to 16 bit of argument.
         ///
         /// When this function is needed here for larget arguments (and unconditionally emitted in
@@ -1370,6 +1234,8 @@ mod cbor_decoder {
             Ok((Self::type_of(head), value))
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Get the raw `i8` or `u8` value.
         pub fn int_raw(&mut self) -> Result<u8, CBORError> {
             let n = self.read()?;
@@ -1380,6 +1246,8 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Decode a string slice.
         pub fn str(&mut self) -> Result<&'a [u8], CBORError> {
             let b = self.read()?;
@@ -1391,6 +1259,8 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Decode a byte slice.
         pub fn bytes(&mut self) -> Result<&'a [u8], CBORError> {
             let b = self.read()?;
@@ -1402,6 +1272,8 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Decode a byte slice of an expected size.
         pub fn bytes_sized(&mut self, expected_size: usize) -> Result<&'a [u8], CBORError> {
             let res = self.bytes()?;
@@ -1412,6 +1284,8 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Begin decoding an array.
         pub fn array(&mut self) -> Result<usize, CBORError> {
             let b = self.read()?;
@@ -1425,6 +1299,8 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Begin decoding a map.
         pub fn map(&mut self) -> Result<usize, CBORError> {
             let b = self.read()?;
@@ -1438,6 +1314,8 @@ mod cbor_decoder {
             }
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Decode a CBOR argument from the given additional-information value, reading any following argument bytes.
         ///
         /// The immediate (`0..=23`), 8-bit (`0x18`) and 16-bit (`0x19`) forms are supported; the
@@ -1447,7 +1325,7 @@ mod cbor_decoder {
             if (0..=0x17).contains(&b) {
                 Ok(usize::from(b))
             } else if 0x18 == b {
-                self.read().map(usize::from)
+                Ok(usize::from(self.read()?))
             } else if 0x19 == b {
                 let high = self.read()?;
                 let low = self.read()?;
@@ -1462,25 +1340,31 @@ mod cbor_decoder {
         }
 
         /// Get the major type info of the given byte (highest 3 bits).
+        #[hax_lib::ensures(|_| true)]
         pub fn type_of(b: u8) -> u8 {
             b & 0b111_00000
         }
 
         /// Get the additionl type info of the given byte (lowest 5 bits).
+        #[hax_lib::ensures(|_| true)]
         pub fn info_of(b: u8) -> u8 {
             b & 0b000_11111
         }
 
         /// Check for: an unsigned integer encoded as a single byte
+        #[hax_lib::ensures(|_| true)]
         pub fn is_u8(byte: u8) -> bool {
             byte >= CBOR_UINT_1BYTE_START && byte <= CBOR_UINT_1BYTE_END
         }
 
         /// Check for: a negative integer encoded as a single byte
+        #[hax_lib::ensures(|_| true)]
         pub fn is_i8(byte: u8) -> bool {
             byte >= CBOR_NEG_INT_1BYTE_START && byte <= CBOR_NEG_INT_1BYTE_END
         }
 
+        #[hax_lib::requires(self.invariant())]
+        #[hax_lib::ensures(|_| future(self).invariant())]
         /// Decode any (supported) CBOR item, but ignore its internal structure and just return the
         /// encoded data.
         ///
