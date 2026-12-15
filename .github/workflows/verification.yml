@@ -60,5 +60,12 @@ jobs:
         lake-package-directory: shared/proofs/lean
         build-args: "--wfail"
 
+    - name: Install bubblewrap for lake comparator
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y bubblewrap
+        sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
     - name: Check every proof obligation is proven
-      run: shared/proofs/lean/check-obligations.sh
+      working-directory: shared/proofs/lean
+      run: ./check-comparator.sh

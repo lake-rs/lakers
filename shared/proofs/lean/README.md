@@ -33,8 +33,18 @@ cargo hax -C --manifest-path shared/Cargo.toml \; into lean --charon-args="--sta
 
 ```
 cd shared/proofs/lean
-lake build
+lake build --wfail
+./check-comparator.sh
 ```
+
+`check-comparator.sh` runs `lake comparator` (needs `bubblewrap` and `jq`). It
+generates the challenge `LakersShared/Challenge.lean` from
+`Extraction/ProofObligations.lean` with the `@[spec]` attributes removed, since
+the template does not compile with them, and `.lake/comparator.json` listing
+every theorem of the template. `lake comparator` then checks that each theorem
+in `Verification/ProofObligations.lean` has the same statement as the template,
+uses no axiom other than `propext`, `Quot.sound` and `Classical.choice`, and is
+accepted by the kernel.
 
 After re-extracting, compare `Assumptions/*` against the regenerated
 `Extraction/*_Template.lean` for new holes to fill.
