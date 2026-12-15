@@ -140,10 +140,14 @@ pub(crate) fn parse_credential(
 
     Ok(match credential {
         Existing(existing) => existing,
-        // The same Python API accepts both stat-stat CCS credentials and PSK CCS credentials.
+        // The same Python API accepts both asymmetric CCS credentials (methods 0-3) and PSK CCS
+        // credentials.
         // Parse according to the negotiated LAKE method so callers don't need separate types.
         Parse(v) => match method {
-            LAKEMethod::StatStat | LAKEMethod::SigSig => Credential::parse_ccs(v.as_slice())?,
+            LAKEMethod::StatStat
+            | LAKEMethod::SigSig
+            | LAKEMethod::SigStat
+            | LAKEMethod::StatSig => Credential::parse_ccs(v.as_slice())?,
             LAKEMethod::PSK => Credential::parse_ccs_symmetric(v.as_slice())?,
             _ => return Err(LAKEError::UnsupportedMethod),
         },
@@ -159,10 +163,12 @@ pub(crate) fn import_signing_key(key: &[u8]) -> Result<SigningKey, LAKEError> {
 pub(crate) fn parse_method(method: &str) -> PyResult<LAKEMethod> {
     match method {
         "sigsig" => Ok(LAKEMethod::SigSig),
+        "sigstat" => Ok(LAKEMethod::SigStat),
+        "statsig" => Ok(LAKEMethod::StatSig),
         "statstat" => Ok(LAKEMethod::StatStat),
         "psk" => Ok(LAKEMethod::PSK),
         _ => Err(PyValueError::new_err(
-            "Unsupported method, expected 'sigsig', 'statstat' or 'psk'",
+            "Unsupported method, expected 'sigsig', 'sigstat', 'statsig', 'statstat' or 'psk'",
         )),
     }
 }

@@ -11,12 +11,11 @@ use lakers_shared::{
     BufferMessage3, BufferPlaintext2, BytesHashLen, CBORDecoder, ConnId, Credential, CredentialKey,
     CredentialTransfer, EadItems, IdCred, LAKEError, ParsedMessage2Details, ProcessedM2,
     ProcessedM2MethodSpecifics, ProcessingM2, ProcessingM2MethodSpecifics, ProcessingM3,
-    ProcessingM3MethodSpecifics, WaitM3, WaitM3MethodSpecifics,
+    ProcessingM3MethodSpecifics, WaitM3,
 };
 
 pub(crate) fn r_prepare_message_2_psk(
     crypto: &mut impl Cal,
-    cred_r: Credential,
     c_r: ConnId,
     ead_2: &EadItems,
     th_2: &BytesHashLen,
@@ -33,7 +32,6 @@ pub(crate) fn r_prepare_message_2_psk(
         plaintext_2,
         prk_3e2m: *prk_2e,
         th_3,
-        method_specifics: WaitM3MethodSpecifics::Psk { cred_r },
     })
 }
 

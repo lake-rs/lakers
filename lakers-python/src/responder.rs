@@ -120,11 +120,11 @@ impl PyLakeResponder {
         let ead_2 = ead_2.try_into()?;
         let processing_m1 = self.as_ref_processing_m1()?;
         let method_details = match (processing_m1.method, &self.r) {
-            (LAKEMethod::StatStat, ResponderIdentity::StatStat { r }) => {
-                PrepareMessage2Details::StatStat { r, cred_transfer }
+            (LAKEMethod::StatStat | LAKEMethod::SigStat, ResponderIdentity::StaticDh { r }) => {
+                PrepareMessage2Details::StaticDh { r, cred_transfer }
             }
-            (LAKEMethod::SigSig, ResponderIdentity::SigSig { r }) => {
-                PrepareMessage2Details::SigSig { r, cred_transfer }
+            (LAKEMethod::SigSig | LAKEMethod::StatSig, ResponderIdentity::Signature { r }) => {
+                PrepareMessage2Details::Signature { r, cred_transfer }
             }
             (LAKEMethod::PSK, ResponderIdentity::Psk) => PrepareMessage2Details::Psk,
             _ => return Err(LAKEError::MissingIdentity.into()),
@@ -173,9 +173,9 @@ impl PyLakeResponder {
         // Message 3 parsing has already established which method is in use, so reuse that to
         // parse the initiator credential with the correct CCS vs symmetric-CCS parser.
         let method = match &self.as_ref_processing_m3()?.method_specifics {
-            ProcessingM3MethodSpecifics::StatStat { .. } => LAKEMethod::StatStat,
+            ProcessingM3MethodSpecifics::StaticDh { .. } => LAKEMethod::StatStat,
             ProcessingM3MethodSpecifics::Psk { .. } => LAKEMethod::PSK,
-            ProcessingM3MethodSpecifics::SigSig { .. } => LAKEMethod::SigSig,
+            ProcessingM3MethodSpecifics::Signature { .. } => LAKEMethod::SigSig,
         };
         let valid_cred_i = super::parse_credential(method, valid_cred_i)
             .with_cause(py, "Failed to ingest CRED_I")?;
@@ -397,10 +397,10 @@ fn parse_responder_identity(
     r: &[u8],
 ) -> Result<ResponderIdentity<lakers_crypto::Crypto>, LAKEError> {
     match method {
-        LAKEMethod::SigSig => Ok(ResponderIdentity::SigSig {
+        LAKEMethod::SigSig | LAKEMethod::StatSig => Ok(ResponderIdentity::Signature {
             r: import_signing_key(r)?,
         }),
-        LAKEMethod::StatStat => Ok(ResponderIdentity::StatStat {
+        LAKEMethod::StatStat | LAKEMethod::SigStat => Ok(ResponderIdentity::StaticDh {
             r: r.try_into().map_err(|_| LAKEError::ParsingError)?,
         }),
         LAKEMethod::PSK => Ok(ResponderIdentity::Psk),

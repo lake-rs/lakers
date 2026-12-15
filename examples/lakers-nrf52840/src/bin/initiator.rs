@@ -49,7 +49,7 @@ async fn main(_spawner: Spawner) {
     let mut initiator = LakeInitiator::new(crypto, LAKEMethod::StatStat, LAKESuite::CipherSuite2);
     initiator
         .set_identity(
-            InitiatorIdentity::StatStat {
+            InitiatorIdentity::StaticDh {
                 i: lakers_nrf52840::I.try_into().unwrap(),
             },
             cred_i,

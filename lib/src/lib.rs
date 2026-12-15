@@ -105,14 +105,14 @@ pub struct LakeResponderDone<Crypto: Cal> {
 }
 
 pub enum ResponderIdentity<Crypto: Cal> {
-    StatStat { r: BytesP256ElemLen },
-    SigSig { r: SignSecretKeyOf<Crypto> },
+    StaticDh { r: BytesP256ElemLen },
+    Signature { r: SignSecretKeyOf<Crypto> },
     Psk,
 }
 
 pub enum InitiatorIdentity<Crypto: Cal> {
-    StatStat { i: BytesP256ElemLen },
-    SigSig { i: SignSecretKeyOf<Crypto> },
+    StaticDh { i: BytesP256ElemLen },
+    Signature { i: SignSecretKeyOf<Crypto> },
     Psk,
 }
 
@@ -120,8 +120,8 @@ pub enum InitiatorIdentity<Crypto: Cal> {
 impl<Crypto: Cal> core::fmt::Debug for ResponderIdentity<Crypto> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
-            Self::StatStat { .. } => f.debug_struct("StatStat").finish_non_exhaustive(),
-            Self::SigSig { .. } => f.debug_struct("SigSig").finish_non_exhaustive(),
+            Self::StaticDh { .. } => f.debug_struct("StaticDh").finish_non_exhaustive(),
+            Self::Signature { .. } => f.debug_struct("Signature").finish_non_exhaustive(),
             Self::Psk => f.write_str("Psk"),
         }
     }
@@ -131,8 +131,8 @@ impl<Crypto: Cal> core::fmt::Debug for ResponderIdentity<Crypto> {
 impl<Crypto: Cal> core::fmt::Debug for InitiatorIdentity<Crypto> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
-            Self::StatStat { .. } => f.debug_struct("StatStat").finish_non_exhaustive(),
-            Self::SigSig { .. } => f.debug_struct("SigSig").finish_non_exhaustive(),
+            Self::StaticDh { .. } => f.debug_struct("StaticDh").finish_non_exhaustive(),
+            Self::Signature { .. } => f.debug_struct("Signature").finish_non_exhaustive(),
             Self::Psk => f.write_str("Psk"),
         }
     }
@@ -223,11 +223,11 @@ impl<Crypto: Cal> LakeResponderProcessedM1<Crypto> {
         };
 
         let method_details = match (self.state.method, &self.r) {
-            (LAKEMethod::StatStat, ResponderIdentity::StatStat { r }) => {
-                PrepareMessage2Details::StatStat { r, cred_transfer }
+            (LAKEMethod::StatStat | LAKEMethod::SigStat, ResponderIdentity::StaticDh { r }) => {
+                PrepareMessage2Details::StaticDh { r, cred_transfer }
             }
-            (LAKEMethod::SigSig, ResponderIdentity::SigSig { r }) => {
-                PrepareMessage2Details::SigSig { r, cred_transfer }
+            (LAKEMethod::SigSig | LAKEMethod::StatSig, ResponderIdentity::Signature { r }) => {
+                PrepareMessage2Details::Signature { r, cred_transfer }
             }
             (LAKEMethod::PSK, ResponderIdentity::Psk) => PrepareMessage2Details::Psk {},
             // FIXME: Distinguish `MissingIdentity` from `MethodIdentityMismatch` here;
@@ -484,8 +484,8 @@ impl<'a, Crypto: Cal> LakeInitiatorProcessingM2<Crypto> {
         trace!("Enter verify_message_2");
         let i = self.i.ok_or(LAKEError::MissingIdentity)?;
         let valid_cred_r = match &self.state.method_specifics {
-            ProcessingM2MethodSpecifics::StatStat { id_cred_r, .. }
-            | ProcessingM2MethodSpecifics::SigSig { id_cred_r, .. } => {
+            ProcessingM2MethodSpecifics::StaticDh { id_cred_r, .. }
+            | ProcessingM2MethodSpecifics::Signature { id_cred_r, .. } => {
                 credential_check_or_fetch(cred_expected, id_cred_r.clone())?
             }
             ProcessingM2MethodSpecifics::Psk {} => {
@@ -723,7 +723,7 @@ mod test {
     fn test_new_responder() {
         let _responder = LakeResponder::new(
             default_crypto(),
-            ResponderIdentity::StatStat {
+            ResponderIdentity::StaticDh {
                 r: R.try_into().expect("Wrong length of responder private key"),
             },
             Credential::parse_ccs(CRED_R.try_into().unwrap()).unwrap(),
@@ -747,7 +747,7 @@ mod test {
     fn test_process_message_1() {
         let responder = LakeResponder::new(
             default_crypto(),
-            ResponderIdentity::StatStat {
+            ResponderIdentity::StaticDh {
                 r: R.try_into().expect("Wrong length of responder private key"),
             },
             Credential::parse_ccs(CRED_R.try_into().unwrap()).unwrap(),
@@ -762,7 +762,7 @@ mod test {
         // responder or initiator
         let responder = LakeResponder::new(
             default_crypto(),
-            ResponderIdentity::StatStat {
+            ResponderIdentity::StaticDh {
                 r: R.try_into().expect("Wrong length of responder private key"),
             },
             Credential::parse_ccs(CRED_R.try_into().unwrap()).unwrap(),
@@ -793,7 +793,7 @@ mod test {
 
         let responder = LakeResponder::new(
             default_crypto(),
-            ResponderIdentity::StatStat {
+            ResponderIdentity::StaticDh {
                 r: R.try_into().expect("Wrong length of responder private key"),
             },
             cred_r.clone(),
@@ -817,7 +817,7 @@ mod test {
         let (mut initiator, _c_r, _ead_2) = initiator.parse_message_2(&message_2).unwrap();
         initiator
             .set_identity(
-                InitiatorIdentity::StatStat {
+                InitiatorIdentity::StaticDh {
                     i: I.try_into().expect("Wrong length of initiator private key"),
                 },
                 cred_i.clone(),
@@ -1015,7 +1015,7 @@ mod test {
         );
         let responder = LakeResponder::new(
             default_crypto(),
-            ResponderIdentity::StatStat {
+            ResponderIdentity::StaticDh {
                 r: R.try_into().expect("Wrong length of responder private key"),
             },
             cred_r,
@@ -1044,7 +1044,7 @@ mod test {
             LAKEMethod::StatStat,
             LAKESuite::CipherSuite2,
         );
-        let responder = LakeResponder::new(crypto_r, ResponderIdentity::SigSig { r }, cred_r);
+        let responder = LakeResponder::new(crypto_r, ResponderIdentity::Signature { r }, cred_r);
 
         let (_initiator, message_1) = initiator.prepare_message_1(None, &EadItems::new()).unwrap();
         let (responder, _c_i, _ead_1) = responder.process_message_1(&message_1).unwrap();
@@ -1063,7 +1063,7 @@ mod test {
         let initiator = LakeInitiator::new(crypto_i, LAKEMethod::StatStat, LAKESuite::CipherSuite2);
         let responder = LakeResponder::new(
             default_crypto(),
-            ResponderIdentity::StatStat {
+            ResponderIdentity::StaticDh {
                 r: R.try_into().unwrap(),
             },
             cred_r.clone(),
@@ -1076,7 +1076,7 @@ mod test {
             .unwrap();
         let (mut initiator, _c_r, _ead_2) = initiator.parse_message_2(&message_2).unwrap();
         initiator
-            .set_identity(InitiatorIdentity::SigSig { i }, cred_i)
+            .set_identity(InitiatorIdentity::Signature { i }, cred_i)
             .unwrap();
         let result = initiator.verify_message_2(Some(cred_r));
         assert_eq!(result.err(), Some(LAKEError::MissingIdentity));
@@ -1089,15 +1089,15 @@ mod test {
         let key = [0xab; P256_ELEM_LEN];
         let mut signing_key =
             || crypto::import_signing_key(&mut crypto, LAKESuite::CipherSuite2, &key).unwrap();
-        let r_stat = ResponderIdentity::<TestCrypto>::StatStat { r: key };
-        let r_sig = ResponderIdentity::<TestCrypto>::SigSig { r: signing_key() };
-        let i_stat = InitiatorIdentity::<TestCrypto>::StatStat { i: key };
-        let i_sig = InitiatorIdentity::<TestCrypto>::SigSig { i: signing_key() };
+        let r_stat = ResponderIdentity::<TestCrypto>::StaticDh { r: key };
+        let r_sig = ResponderIdentity::<TestCrypto>::Signature { r: signing_key() };
+        let i_stat = InitiatorIdentity::<TestCrypto>::StaticDh { i: key };
+        let i_sig = InitiatorIdentity::<TestCrypto>::Signature { i: signing_key() };
 
-        assert_eq!(format!("{r_stat:?}"), "StatStat { .. }");
-        assert_eq!(format!("{r_sig:?}"), "SigSig { .. }");
-        assert_eq!(format!("{i_stat:?}"), "StatStat { .. }");
-        assert_eq!(format!("{i_sig:?}"), "SigSig { .. }");
+        assert_eq!(format!("{r_stat:?}"), "StaticDh { .. }");
+        assert_eq!(format!("{r_sig:?}"), "Signature { .. }");
+        assert_eq!(format!("{i_stat:?}"), "StaticDh { .. }");
+        assert_eq!(format!("{i_sig:?}"), "Signature { .. }");
     }
 }
 
@@ -1136,7 +1136,7 @@ mod test_sigsig {
             LAKEMethod::SigSig,
             LAKESuite::CipherSuite2,
         );
-        let responder = LakeResponder::new(crypto_r, ResponderIdentity::SigSig { r }, cred_r);
+        let responder = LakeResponder::new(crypto_r, ResponderIdentity::Signature { r }, cred_r);
 
         let (initiator, message_1) = initiator.prepare_message_1(None, &EadItems::new()).unwrap();
         let (responder, _c_i, _ead_1) = responder.process_message_1(&message_1).unwrap();
@@ -1157,7 +1157,7 @@ mod test_sigsig {
 
         let (mut initiator, _c_r, _ead_2) = initiator.parse_message_2(&message_2)?;
         let i = signing_key(&mut initiator.crypto, i_key);
-        initiator.set_identity(InitiatorIdentity::SigSig { i }, cred_i.clone())?;
+        initiator.set_identity(InitiatorIdentity::Signature { i }, cred_i.clone())?;
         let initiator = initiator.verify_message_2(Some(cred_r))?;
         let (initiator, message_3, i_prk_out) =
             initiator.prepare_message_3(cred_transfer, &EadItems::new())?;
@@ -1214,7 +1214,7 @@ mod test_sigsig {
         let (mut initiator, _c_r, _ead_2) = initiator.parse_message_2(&message_2).unwrap();
         let i = signing_key(&mut initiator.crypto, I);
         initiator
-            .set_identity(InitiatorIdentity::SigSig { i }, cred_i)
+            .set_identity(InitiatorIdentity::Signature { i }, cred_i)
             .unwrap();
         assert_eq!(
             initiator.verify_message_2(Some(cred_r)).err(),
@@ -1234,7 +1234,7 @@ mod test_sigsig {
         let (mut initiator, _c_r, _ead_2) = initiator.parse_message_2(&message_2).unwrap();
         let i = signing_key(&mut initiator.crypto, I);
         initiator
-            .set_identity(InitiatorIdentity::SigSig { i }, cred_i)
+            .set_identity(InitiatorIdentity::Signature { i }, cred_i)
             .unwrap();
         let initiator = initiator.verify_message_2(Some(cred_r)).unwrap();
         let (_initiator, message_3, _prk_out) = initiator
@@ -1260,7 +1260,7 @@ mod test_sigsig {
         let (mut initiator, _c_r, _ead_2) = initiator.parse_message_2(&message_2).unwrap();
         let i = signing_key(&mut initiator.crypto, I);
         initiator
-            .set_identity(InitiatorIdentity::SigSig { i }, cred_i.clone())
+            .set_identity(InitiatorIdentity::Signature { i }, cred_i.clone())
             .unwrap();
         assert_eq!(
             initiator.verify_message_2(Some(cred_i)).err(),
@@ -1280,7 +1280,7 @@ mod test_sigsig {
         let (mut initiator, _c_r, _ead_2) = initiator.parse_message_2(&message_2).unwrap();
         let i = signing_key(&mut initiator.crypto, I);
         initiator
-            .set_identity(InitiatorIdentity::SigSig { i }, cred_i)
+            .set_identity(InitiatorIdentity::Signature { i }, cred_i)
             .unwrap();
         let initiator = initiator.verify_message_2(Some(cred_r.clone())).unwrap();
         let (_initiator, message_3, _prk_out) = initiator
@@ -1304,7 +1304,7 @@ mod test_sigsig {
         );
         let responder = LakeResponder::new(
             default_crypto(),
-            ResponderIdentity::StatStat {
+            ResponderIdentity::StaticDh {
                 r: R.try_into().unwrap(),
             },
             cred_r,
@@ -1332,11 +1332,317 @@ mod test_sigsig {
         let (mut initiator, _c_r, _ead_2) = initiator.parse_message_2(&message_2).unwrap();
         initiator
             .set_identity(
-                InitiatorIdentity::StatStat {
+                InitiatorIdentity::StaticDh {
                     i: I.try_into().unwrap(),
                 },
                 cred_i,
             )
+            .unwrap();
+        assert_eq!(
+            initiator.verify_message_2(Some(cred_r)).err(),
+            Some(LAKEError::MissingIdentity)
+        );
+    }
+}
+
+#[cfg(feature = "test-ead-none")]
+#[cfg(test)]
+mod test_sigstat {
+    use super::*;
+    use lakers_crypto::default_crypto;
+    use test_vectors_common::*;
+
+    type TestCrypto = lakers_crypto::Crypto;
+
+    fn signing_key(crypto: &mut TestCrypto, key: &[u8]) -> SignSecretKeyOf<TestCrypto> {
+        crypto::import_signing_key(crypto, LAKESuite::CipherSuite2, key).unwrap()
+    }
+
+    fn sigstat_parties(
+        r_key: &[u8],
+    ) -> (
+        LakeInitiatorWaitM2<TestCrypto>,
+        LakeResponderProcessedM1<TestCrypto>,
+    ) {
+        let cred_r = Credential::parse_ccs(CRED_R.try_into().unwrap()).unwrap();
+        let initiator = LakeInitiator::new(
+            default_crypto(),
+            LAKEMethod::SigStat,
+            LAKESuite::CipherSuite2,
+        );
+        let responder = LakeResponder::new(
+            default_crypto(),
+            ResponderIdentity::StaticDh {
+                r: r_key.try_into().unwrap(),
+            },
+            cred_r,
+        );
+
+        let (initiator, message_1) = initiator.prepare_message_1(None, &EadItems::new()).unwrap();
+        let (responder, _c_i, _ead_1) = responder.process_message_1(&message_1).unwrap();
+        (initiator, responder)
+    }
+
+    fn handshake(
+        r_key: &[u8],
+        i_key: &[u8],
+        cred_transfer: CredentialTransfer,
+    ) -> Result<(BytesHashLen, BytesHashLen), LAKEError> {
+        let cred_i = Credential::parse_ccs(CRED_I.try_into().unwrap()).unwrap();
+        let cred_r = Credential::parse_ccs(CRED_R.try_into().unwrap()).unwrap();
+        let (initiator, responder) = sigstat_parties(r_key);
+
+        let (responder, message_2) =
+            responder.prepare_message_2(cred_transfer, None, &EadItems::new())?;
+
+        let (mut initiator, _c_r, _ead_2) = initiator.parse_message_2(&message_2)?;
+        let i = signing_key(&mut initiator.crypto, i_key);
+        initiator.set_identity(InitiatorIdentity::Signature { i }, cred_i.clone())?;
+        let initiator = initiator.verify_message_2(Some(cred_r))?;
+        let (initiator, message_3, i_prk_out) =
+            initiator.prepare_message_3(cred_transfer, &EadItems::new())?;
+
+        let (responder, id_cred_i, _ead_3) = responder.parse_message_3(&message_3)?;
+        let valid_cred_i = credential_check_or_fetch(Some(cred_i), id_cred_i)?;
+        let (responder, r_prk_out) = responder.verify_message_3(valid_cred_i)?;
+
+        let (_responder, message_4) = responder.prepare_message_4(&EadItems::new())?;
+        initiator.process_message_4(&message_4)?;
+
+        Ok((i_prk_out, r_prk_out))
+    }
+
+    #[test]
+    fn test_handshake_sigstat_by_reference() {
+        let (i_prk_out, r_prk_out) = handshake(R, I, CredentialTransfer::ByReference).unwrap();
+        assert_eq!(i_prk_out, r_prk_out);
+    }
+
+    #[test]
+    fn test_handshake_sigstat_by_value() {
+        let (i_prk_out, r_prk_out) = handshake(R, I, CredentialTransfer::ByValue).unwrap();
+        assert_eq!(i_prk_out, r_prk_out);
+    }
+
+    #[test]
+    fn test_sigstat_message_1_carries_method_1() {
+        let initiator = LakeInitiator::new(
+            default_crypto(),
+            LAKEMethod::SigStat,
+            LAKESuite::CipherSuite2,
+        );
+        let (_initiator, message_1) = initiator.prepare_message_1(None, &EadItems::new()).unwrap();
+        assert_eq!(message_1.as_slice()[0], 1);
+    }
+
+    #[test]
+    fn test_sigstat_mac_2_from_wrong_key_is_rejected() {
+        assert_eq!(
+            handshake(I, I, CredentialTransfer::ByReference),
+            Err(LAKEError::MacVerificationFailed)
+        );
+    }
+
+    #[test]
+    fn test_sigstat_signature_3_from_wrong_key_is_rejected() {
+        assert_eq!(
+            handshake(R, R, CredentialTransfer::ByReference),
+            Err(LAKEError::SignatureVerificationFailed)
+        );
+    }
+
+    #[test]
+    fn test_sigstat_method_with_signature_responder_identity_is_missing_identity() {
+        let cred_r = Credential::parse_ccs(CRED_R.try_into().unwrap()).unwrap();
+        let initiator = LakeInitiator::new(
+            default_crypto(),
+            LAKEMethod::SigStat,
+            LAKESuite::CipherSuite2,
+        );
+        let mut crypto_r = default_crypto();
+        let r = signing_key(&mut crypto_r, R);
+        let responder = LakeResponder::new(crypto_r, ResponderIdentity::Signature { r }, cred_r);
+
+        let (_initiator, message_1) = initiator.prepare_message_1(None, &EadItems::new()).unwrap();
+        let (responder, _c_i, _ead_1) = responder.process_message_1(&message_1).unwrap();
+        assert_eq!(
+            responder
+                .prepare_message_2(CredentialTransfer::ByReference, None, &EadItems::new())
+                .err(),
+            Some(LAKEError::MissingIdentity)
+        );
+    }
+
+    #[test]
+    fn test_sigstat_method_with_static_dh_initiator_identity_is_missing_identity() {
+        let cred_i = Credential::parse_ccs(CRED_I.try_into().unwrap()).unwrap();
+        let cred_r = Credential::parse_ccs(CRED_R.try_into().unwrap()).unwrap();
+        let (initiator, responder) = sigstat_parties(R);
+        let (_responder, message_2) = responder
+            .prepare_message_2(CredentialTransfer::ByReference, None, &EadItems::new())
+            .unwrap();
+
+        let (mut initiator, _c_r, _ead_2) = initiator.parse_message_2(&message_2).unwrap();
+        initiator
+            .set_identity(
+                InitiatorIdentity::StaticDh {
+                    i: I.try_into().unwrap(),
+                },
+                cred_i,
+            )
+            .unwrap();
+        assert_eq!(
+            initiator.verify_message_2(Some(cred_r)).err(),
+            Some(LAKEError::MissingIdentity)
+        );
+    }
+}
+
+#[cfg(feature = "test-ead-none")]
+#[cfg(test)]
+mod test_statsig {
+    use super::*;
+    use lakers_crypto::default_crypto;
+    use test_vectors_common::*;
+
+    type TestCrypto = lakers_crypto::Crypto;
+
+    fn signing_key(crypto: &mut TestCrypto, key: &[u8]) -> SignSecretKeyOf<TestCrypto> {
+        crypto::import_signing_key(crypto, LAKESuite::CipherSuite2, key).unwrap()
+    }
+
+    fn statsig_parties(
+        r_key: &[u8],
+    ) -> (
+        LakeInitiatorWaitM2<TestCrypto>,
+        LakeResponderProcessedM1<TestCrypto>,
+    ) {
+        let cred_r = Credential::parse_ccs(CRED_R.try_into().unwrap()).unwrap();
+        let mut crypto_r = default_crypto();
+        let r = signing_key(&mut crypto_r, r_key);
+        let initiator = LakeInitiator::new(
+            default_crypto(),
+            LAKEMethod::StatSig,
+            LAKESuite::CipherSuite2,
+        );
+        let responder = LakeResponder::new(crypto_r, ResponderIdentity::Signature { r }, cred_r);
+
+        let (initiator, message_1) = initiator.prepare_message_1(None, &EadItems::new()).unwrap();
+        let (responder, _c_i, _ead_1) = responder.process_message_1(&message_1).unwrap();
+        (initiator, responder)
+    }
+
+    fn handshake(
+        r_key: &[u8],
+        i_key: &[u8],
+        cred_transfer: CredentialTransfer,
+    ) -> Result<(BytesHashLen, BytesHashLen), LAKEError> {
+        let cred_i = Credential::parse_ccs(CRED_I.try_into().unwrap()).unwrap();
+        let cred_r = Credential::parse_ccs(CRED_R.try_into().unwrap()).unwrap();
+        let (initiator, responder) = statsig_parties(r_key);
+
+        let (responder, message_2) =
+            responder.prepare_message_2(cred_transfer, None, &EadItems::new())?;
+
+        let (mut initiator, _c_r, _ead_2) = initiator.parse_message_2(&message_2)?;
+        initiator.set_identity(
+            InitiatorIdentity::StaticDh {
+                i: i_key.try_into().unwrap(),
+            },
+            cred_i.clone(),
+        )?;
+        let initiator = initiator.verify_message_2(Some(cred_r))?;
+        let (initiator, message_3, i_prk_out) =
+            initiator.prepare_message_3(cred_transfer, &EadItems::new())?;
+
+        let (responder, id_cred_i, _ead_3) = responder.parse_message_3(&message_3)?;
+        let valid_cred_i = credential_check_or_fetch(Some(cred_i), id_cred_i)?;
+        let (responder, r_prk_out) = responder.verify_message_3(valid_cred_i)?;
+
+        let (_responder, message_4) = responder.prepare_message_4(&EadItems::new())?;
+        initiator.process_message_4(&message_4)?;
+
+        Ok((i_prk_out, r_prk_out))
+    }
+
+    #[test]
+    fn test_handshake_statsig_by_reference() {
+        let (i_prk_out, r_prk_out) = handshake(R, I, CredentialTransfer::ByReference).unwrap();
+        assert_eq!(i_prk_out, r_prk_out);
+    }
+
+    #[test]
+    fn test_handshake_statsig_by_value() {
+        let (i_prk_out, r_prk_out) = handshake(R, I, CredentialTransfer::ByValue).unwrap();
+        assert_eq!(i_prk_out, r_prk_out);
+    }
+
+    #[test]
+    fn test_statsig_message_1_carries_method_2() {
+        let initiator = LakeInitiator::new(
+            default_crypto(),
+            LAKEMethod::StatSig,
+            LAKESuite::CipherSuite2,
+        );
+        let (_initiator, message_1) = initiator.prepare_message_1(None, &EadItems::new()).unwrap();
+        assert_eq!(message_1.as_slice()[0], 2);
+    }
+
+    #[test]
+    fn test_statsig_signature_2_from_wrong_key_is_rejected() {
+        assert_eq!(
+            handshake(I, I, CredentialTransfer::ByReference),
+            Err(LAKEError::SignatureVerificationFailed)
+        );
+    }
+
+    #[test]
+    fn test_statsig_mac_3_from_wrong_key_is_rejected() {
+        assert_eq!(
+            handshake(R, R, CredentialTransfer::ByReference),
+            Err(LAKEError::MacVerificationFailed)
+        );
+    }
+
+    #[test]
+    fn test_statsig_method_with_static_dh_responder_identity_is_missing_identity() {
+        let cred_r = Credential::parse_ccs(CRED_R.try_into().unwrap()).unwrap();
+        let initiator = LakeInitiator::new(
+            default_crypto(),
+            LAKEMethod::StatSig,
+            LAKESuite::CipherSuite2,
+        );
+        let responder = LakeResponder::new(
+            default_crypto(),
+            ResponderIdentity::StaticDh {
+                r: R.try_into().unwrap(),
+            },
+            cred_r,
+        );
+
+        let (_initiator, message_1) = initiator.prepare_message_1(None, &EadItems::new()).unwrap();
+        let (responder, _c_i, _ead_1) = responder.process_message_1(&message_1).unwrap();
+        assert_eq!(
+            responder
+                .prepare_message_2(CredentialTransfer::ByReference, None, &EadItems::new())
+                .err(),
+            Some(LAKEError::MissingIdentity)
+        );
+    }
+
+    #[test]
+    fn test_statsig_method_with_signature_initiator_identity_is_missing_identity() {
+        let cred_i = Credential::parse_ccs(CRED_I.try_into().unwrap()).unwrap();
+        let cred_r = Credential::parse_ccs(CRED_R.try_into().unwrap()).unwrap();
+        let (initiator, responder) = statsig_parties(R);
+        let (_responder, message_2) = responder
+            .prepare_message_2(CredentialTransfer::ByReference, None, &EadItems::new())
+            .unwrap();
+
+        let (mut initiator, _c_r, _ead_2) = initiator.parse_message_2(&message_2).unwrap();
+        let i = signing_key(&mut initiator.crypto, I);
+        initiator
+            .set_identity(InitiatorIdentity::Signature { i }, cred_i)
             .unwrap();
         assert_eq!(
             initiator.verify_message_2(Some(cred_r)).err(),
@@ -1387,7 +1693,7 @@ mod test_authz {
         );
         let responder = LakeResponder::new(
             default_crypto(),
-            ResponderIdentity::StatStat {
+            ResponderIdentity::StaticDh {
                 r: R.try_into().expect("Wrong length of responder private key"),
             },
             cred_r.clone(),
@@ -1452,7 +1758,7 @@ mod test_authz {
         assert!(result.is_ok());
         initiator
             .set_identity(
-                InitiatorIdentity::StatStat {
+                InitiatorIdentity::StaticDh {
                     i: I.try_into().expect("Wrong length of initiator private key"),
                 },
                 cred_i.clone(),

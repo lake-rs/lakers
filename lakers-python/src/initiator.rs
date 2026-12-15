@@ -117,8 +117,8 @@ impl PyLakeInitiator {
         let (state, c_r, details, ead_2) =
             i_parse_message_2(&self.take_wait_m2()?, &mut default_crypto(), &message_2)?;
         let id_cred_r = match details {
-            ParsedMessage2Details::StatStat { id_cred_r }
-            | ParsedMessage2Details::SigSig { id_cred_r } => id_cred_r,
+            ParsedMessage2Details::StaticDh { id_cred_r }
+            | ParsedMessage2Details::Signature { id_cred_r } => id_cred_r,
             ParsedMessage2Details::Psk {} => IdCred::new(),
         };
         self.processing_m2 = Some(state);
@@ -146,24 +146,24 @@ impl PyLakeInitiator {
         let valid_cred_r = parse_credential(self.start.method, valid_cred_r)
             .with_cause(py, "Failed to ingest CRED_R")?;
 
-        // The initiator identity format depends on the negotiated method:
-        // stat-stat needs the static DH private key, PSK does not.
+        // The initiator identity format depends on the negotiated method: I's static DH private
+        // key when I authenticates with static DH, I's signing key when I signs, nothing for PSK.
         let identity = match self.start.method {
-            LAKEMethod::StatStat => {
+            method @ (LAKEMethod::StatStat | LAKEMethod::StatSig) => {
                 let i = i.ok_or_else(|| {
-                    PyValueError::new_err("StatStat requires initiator private key I")
+                    PyValueError::new_err(format!("{method:?} requires initiator private key I"))
                 })?;
-                InitiatorIdentity::StatStat {
+                InitiatorIdentity::StaticDh {
                     i: i.as_slice()
                         .try_into()
                         .map_err(|_| LAKEError::ParsingError)?,
                 }
             }
-            LAKEMethod::SigSig => {
+            method @ (LAKEMethod::SigSig | LAKEMethod::SigStat) => {
                 let i = i.ok_or_else(|| {
-                    PyValueError::new_err("SigSig requires initiator private key I")
+                    PyValueError::new_err(format!("{method:?} requires initiator private key I"))
                 })?;
-                InitiatorIdentity::SigSig {
+                InitiatorIdentity::Signature {
                     i: import_signing_key(&i).with_cause(py, "Failed to ingest I")?,
                 }
             }

@@ -27,7 +27,7 @@ fn main() -> ! {
         // the last iteration, so only one is ever alive on the single CRACEN.
         let responder = LakeResponder::new(
             &mut crypto,
-            ResponderIdentity::StatStat {
+            ResponderIdentity::StaticDh {
                 r: R.try_into().unwrap(),
             },
             cred_r,
