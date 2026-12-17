@@ -676,6 +676,7 @@ mod helpers {
             context.len(),
             SHA256_DIGEST_LEN
         );
+        assert!(length <= u16::MAX as usize, "length longer than u16::MAX");
 
         // construct info with inline cbor encoding
         info.push(label).unwrap();
@@ -694,9 +695,13 @@ mod helpers {
 
         if length < 24 {
             info.push(length as u8).unwrap();
-        } else {
+        } else if length <= u8::MAX as usize {
             info.push(CBOR_UINT_1BYTE).unwrap();
             info.push(length as u8).unwrap();
+        } else {
+            info.push(CBOR_UINT_2BYTE).unwrap();
+            info.extend_from_slice(&(length as u16).to_be_bytes())
+                .unwrap();
         };
 
         info
@@ -1641,6 +1646,39 @@ mod test_encode_info {
         assert_eq!(info.len(), 1 + 3 + context.len() + 2);
         assert_eq!(&info.as_slice()[4..4 + context.len()], &context[..]);
         assert_eq!(&info.as_slice()[info.len() - 2..], &[0x18, 0x20]);
+    }
+
+    #[test]
+    fn longest_context_and_length_fit_in_max_info_len() {
+        let context = [0xaa; MAX_KDF_CONTEXT_LEN];
+        let info = encode_info(2, &context, u16::MAX as usize);
+        assert!(info.len() <= MAX_INFO_LEN);
+        assert_eq!(&info.as_slice()[info.len() - 3..], &[0x19, 0xff, 0xff]);
+        assert_eq!(
+            &info.as_slice()[info.len() - 3 - context.len()..info.len() - 3],
+            &context[..]
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "length longer than u16::MAX")]
+    fn length_above_u16_max_panics() {
+        encode_info(2, &[0xaa; 32], u16::MAX as usize + 1);
+    }
+
+    #[test]
+    fn length_header_matches_the_cbor_uint_encoding() {
+        for (length, encoded) in [
+            (23, &[0x17][..]),
+            (24, &[0x18, 0x18][..]),
+            (255, &[0x18, 0xff][..]),
+            (256, &[0x19, 0x01, 0x00][..]),
+            (1024, &[0x19, 0x04, 0x00][..]),
+            (u16::MAX as usize, &[0x19, 0xff, 0xff][..]),
+        ] {
+            let info = encode_info(2, &[0xaa; 32], length);
+            assert_eq!(&info.as_slice()[1 + 2 + 32..], encoded, "length = {length}");
+        }
     }
 }
 

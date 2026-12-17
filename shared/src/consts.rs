@@ -68,6 +68,7 @@ pub const CBOR_BYTE_STRING: u8 = 0x58u8;
 pub const CBOR_BYTE_STRING_2BYTE_LEN: u8 = 0x59u8;
 pub const CBOR_TEXT_STRING: u8 = 0x78u8;
 pub const CBOR_UINT_1BYTE: u8 = 0x18u8;
+pub const CBOR_UINT_2BYTE: u8 = 0x19u8;
 pub const CBOR_NEG_INT_1BYTE_START: u8 = 0x20u8;
 pub const CBOR_NEG_INT_1BYTE_END: u8 = 0x37u8;
 pub const CBOR_UINT_1BYTE_START: u8 = 0x0u8;
@@ -85,7 +86,7 @@ pub const CBOR_MAJOR_MAP: u8 = 0xA0;
 pub const MAX_INFO_LEN: usize = 2 + SHA256_DIGEST_LEN + // 32-byte digest as bstr
     1 + MAX_KDF_LABEL_LEN +     // label <24 bytes as tstr
     3 + MAX_KDF_CONTEXT_LEN +   // context as bstr, up to a 3-byte header
-    1; // length as u8
+    3; // length as uint, up to a 3-byte encoding
        // The PSK is the IKM of an HKDF-SHA-256 extract, whose output is a 256-bit PRK, so entropy beyond
        // 32 bytes cannot be carried into the key schedule and a longer PSK buys no additional security.
 pub const MAX_PSK_LEN: usize = 32; // arbitrary chosen number
