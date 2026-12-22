@@ -96,20 +96,17 @@ where
         )),
     )?;
 
-    let decoded_p3_res = decode_plaintext_3_psk(&plaintext_3b);
-    if let Ok(ead_3) = decoded_p3_res {
-        Ok(ParsedMessage3 {
-            method_specifics: ProcessingM3MethodSpecifics::Psk {
-                id_cred_psk: id_cred_psk.clone(),
-                cred_r: cred_r.clone(),
-            },
-            id_cred: id_cred_psk,
-            plaintext_3: plaintext_3b, // NOTE: this is needed for th_4, which needs valid_cred_i, which is only available at the 'verify' step
-            ead_3: ead_3.clone(), // NOTE: this clone could be avoided by using a reference or an index to the ead_3 item in plaintext_3
-        })
-    } else {
-        Err(decoded_p3_res.unwrap_err())
-    }
+    let ead_3 = decode_plaintext_3_psk(&plaintext_3b)?;
+
+    Ok(ParsedMessage3 {
+        method_specifics: ProcessingM3MethodSpecifics::Psk {
+            id_cred_psk: id_cred_psk.clone(),
+            cred_r: cred_r.clone(),
+        },
+        id_cred: id_cred_psk,
+        plaintext_3: plaintext_3b, // NOTE: this is needed for th_4, which needs valid_cred_i, which is only available at the 'verify' step
+        ead_3,
+    })
 }
 
 pub(crate) fn r_verify_message_3_psk(
