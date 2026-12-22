@@ -208,7 +208,7 @@ pub fn r_prepare_message_2<C: Cal>(
 
     ct.fill_with_slice(ciphertext_2.as_slice()).unwrap(); // TODO(hax): same as just above.
 
-    let message_2 = encode_message_2(&state.g_y, &ct);
+    let message_2 = encode_message_2(&state.g_y, &ct)?;
 
     Ok((
         WaitM3 {
@@ -547,17 +547,21 @@ fn encode_message_1(
     Ok(output)
 }
 
-fn encode_message_2(g_y: &BytesP256ElemLen, ciphertext_2: &BufferCiphertext2) -> BufferMessage2 {
+fn encode_message_2(
+    g_y: &BytesP256ElemLen,
+    ciphertext_2: &BufferCiphertext2,
+) -> Result<BufferMessage2, LAKEError> {
     let mut output: BufferMessage2 = BufferMessage2::new();
 
-    output.push(CBOR_BYTE_STRING).unwrap();
+    encode_bstr_header(&mut output, P256_ELEM_LEN + ciphertext_2.len())?;
     output
-        .push(P256_ELEM_LEN as u8 + ciphertext_2.len() as u8)
-        .unwrap();
-    output.extend_from_slice(g_y).unwrap();
-    output.extend_from_slice(ciphertext_2.as_slice()).unwrap();
+        .extend_from_slice(g_y)
+        .map_err(|_| LAKEError::EncodingError)?;
+    output
+        .extend_from_slice(ciphertext_2.as_slice())
+        .map_err(|_| LAKEError::EncodingError)?;
 
-    output
+    Ok(output)
 }
 
 fn compute_th_2(
@@ -1656,15 +1660,31 @@ mod tests {
     }
 
     #[test]
+    fn test_encode_message_2_too_long() {
+        const MAX_HEADER_LEN: usize = 3;
+        let ciphertext_2 = [0; MAX_MESSAGE_SIZE_LEN];
+        let encode = |len| {
+            let ciphertext_2 = BufferCiphertext2::new_from_slice(&ciphertext_2[..len]).unwrap();
+            encode_message_2(&G_Y_TV, &ciphertext_2)
+        };
+
+        assert!(encode(MAX_MESSAGE_SIZE_LEN - P256_ELEM_LEN - MAX_HEADER_LEN).is_ok());
+        assert_eq!(
+            encode(MAX_MESSAGE_SIZE_LEN - P256_ELEM_LEN),
+            Err(LAKEError::EncodingError)
+        );
+    }
+
+    #[test]
     fn test_encode_message_2() {
-        let message_2 = encode_message_2(&G_Y_TV, &CIPHERTEXT_2_TV);
+        let message_2 = encode_message_2(&G_Y_TV, &CIPHERTEXT_2_TV).unwrap();
 
         assert_eq!(message_2, MESSAGE_2_TV);
     }
 
     #[test]
     fn test_encode_message_2_psk() {
-        let message_2 = encode_message_2(&G_Y_PSK_TV, &CIPHERTEXT_2_PSK_TV);
+        let message_2 = encode_message_2(&G_Y_PSK_TV, &CIPHERTEXT_2_PSK_TV).unwrap();
 
         assert_eq!(message_2, MESSAGE_2_PSK_TV);
     }
