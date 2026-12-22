@@ -52,8 +52,8 @@ theorem buffer.LakeBuffer.invariant.spec.proof {N : Std.Usize}
   := by sorry
 
 @[spec]
-theorem buffer.LakeBuffer.impl.len.spec.proof {N : Std.Usize}
-  (self : buffer.LakeBuffer N) : buffer.LakeBuffer.impl.len.spec self
+theorem buffer.LakeBuffer.len.spec.proof {N : Std.Usize}
+  (self : buffer.LakeBuffer N) : buffer.LakeBuffer.len.spec self
   := by sorry
 
 @[spec]

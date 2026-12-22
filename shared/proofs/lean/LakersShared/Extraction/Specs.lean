@@ -59,7 +59,7 @@ def buffer.copy_into_longer.spec (long : Slice Std.U8) (short : Slice Std.U8)
 
 
 /-- [lakers_shared::buffer::{impl core::default::Default for lakers_shared::buffer::LakeBuffer<N>}::default::post]:
-    Source: 'shared/src/buffer.rs', lines 48:4-48:46 -/
+    Source: 'shared/src/buffer.rs', lines 50:4-50:46 -/
 @[reducible]
 def buffer.DefaultLakeBuffer.default.post
   {N : Std.Usize} (buf : buffer.LakeBuffer N) : RustM Bool := do
@@ -73,7 +73,7 @@ def buffer.LakeBuffer.Insts.CoreDefaultDefault.default.spec (N : Std.Usize)
 
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::new::post]:
-    Source: 'shared/src/buffer.rs', lines 60:4-60:46 -/
+    Source: 'shared/src/buffer.rs', lines 62:4-62:46 -/
 @[reducible]
 def buffer.LakeBuffer.new.post
   {N : Std.Usize} (buf : buffer.LakeBuffer N) : RustM Bool := do
@@ -86,7 +86,7 @@ def buffer.LakeBuffer.new.spec (N : Std.Usize) : Prop :=
 
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::invariant::post]:
-    Source: 'shared/src/buffer.rs', lines 68:4-68:33 -/
+    Source: 'shared/src/buffer.rs', lines 70:4-70:33 -/
 @[reducible]
 def buffer.LakeBuffer.invariant.post
   {N : Std.Usize} (self_ : buffer.LakeBuffer N) (b : Bool) : RustM Bool := do
@@ -100,7 +100,7 @@ def buffer.LakeBuffer.invariant.spec {N : Std.Usize}
 
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::len::post]:
-    Source: 'shared/src/buffer.rs', lines 73:4-73:33 -/
+    Source: 'shared/src/buffer.rs', lines 75:4-75:33 -/
 @[reducible]
 def buffer.LakeBuffer.len.post
   {N : Std.Usize} (self_ : buffer.LakeBuffer N) (i : Std.Usize) :
@@ -108,15 +108,15 @@ def buffer.LakeBuffer.len.post
   := do
   ok true
 
-def buffer.LakeBuffer.impl.len.spec {N : Std.Usize}
-  (self : buffer.LakeBuffer N) : Prop :=
+def buffer.LakeBuffer.len.spec {N : Std.Usize} (self : buffer.LakeBuffer N)
+  : Prop :=
   ⦃ ⌜ True ⌝ ⦄
-  buffer.LakeBuffer.impl.len self
+  buffer.LakeBuffer.len self
   ⦃ ⇓ res => ⌜ (buffer.LakeBuffer.len.post self res).holds ⌝ ⦄
 
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::capacity::post]:
-    Source: 'shared/src/buffer.rs', lines 78:4-78:33 -/
+    Source: 'shared/src/buffer.rs', lines 80:4-80:33 -/
 @[reducible]
 def buffer.LakeBuffer.capacity.post
   {N : Std.Usize} (self_ : buffer.LakeBuffer N) (i : Std.Usize) :
@@ -132,7 +132,7 @@ def buffer.LakeBuffer.capacity.spec {N : Std.Usize}
 
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::new_from_slice::post]:
-    Source: 'shared/src/buffer.rs', lines 83:4-86:7 -/
+    Source: 'shared/src/buffer.rs', lines 85:4-88:7 -/
 @[reducible]
 def buffer.LakeBuffer.new_from_slice.post
   {N : Std.Usize} (slice : Slice Std.U8)
@@ -152,14 +152,14 @@ def buffer.LakeBuffer.new_from_slice.spec (N : Std.Usize)
 
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::new_from_array::pre]:
-    Source: 'shared/src/buffer.rs', lines 114:4-114:33 -/
+    Source: 'shared/src/buffer.rs', lines 116:4-116:33 -/
 @[reducible]
 def buffer.LakeBuffer.new_from_array.pre
   (N : Std.Usize) {AN : Std.Usize} (input : Array Std.U8 AN) : RustM Bool := do
   ok (AN <= N)
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::new_from_array::post]:
-    Source: 'shared/src/buffer.rs', lines 115:4-115:46 -/
+    Source: 'shared/src/buffer.rs', lines 117:4-117:46 -/
 @[reducible]
 def buffer.LakeBuffer.new_from_array.post
   {N : Std.Usize} {AN : Std.Usize} (input : Array Std.U8 AN)
@@ -178,7 +178,7 @@ def buffer.LakeBuffer.new_from_array.spec (N : Std.Usize) {AN : Std.Usize}
 
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::contains::pre]:
-    Source: 'shared/src/buffer.rs', lines 128:4-128:42 -/
+    Source: 'shared/src/buffer.rs', lines 130:4-130:42 -/
 @[reducible]
 def buffer.LakeBuffer.contains.pre
   {N : Std.Usize} (self_ : buffer.LakeBuffer N) (item : Std.U8) :
@@ -187,7 +187,7 @@ def buffer.LakeBuffer.contains.pre
   buffer.LakeBuffer.invariant self_
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::contains::post]:
-    Source: 'shared/src/buffer.rs', lines 129:4-129:33 -/
+    Source: 'shared/src/buffer.rs', lines 131:4-131:33 -/
 @[reducible]
 def buffer.LakeBuffer.contains.post
   {N : Std.Usize} (self_ : buffer.LakeBuffer N) (item : Std.U8) (b : Bool) :
@@ -205,7 +205,7 @@ def buffer.LakeBuffer.contains.spec {N : Std.Usize}
 
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::push::pre]:
-    Source: 'shared/src/buffer.rs', lines 135:4-135:42 -/
+    Source: 'shared/src/buffer.rs', lines 137:4-137:42 -/
 @[reducible]
 def buffer.LakeBuffer.push.pre
   {N : Std.Usize} (self_ : buffer.LakeBuffer N) (item : Std.U8) :
@@ -214,7 +214,7 @@ def buffer.LakeBuffer.push.pre
   buffer.LakeBuffer.invariant self_
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::push::post]:
-    Source: 'shared/src/buffer.rs', lines 136:4-136:53 -/
+    Source: 'shared/src/buffer.rs', lines 138:4-138:53 -/
 @[reducible]
 def buffer.LakeBuffer.push.post
   {N : Std.Usize} (self_ : buffer.LakeBuffer N) (item : Std.U8)
@@ -234,7 +234,7 @@ def buffer.LakeBuffer.push.spec {N : Std.Usize} (self : buffer.LakeBuffer N)
 
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::get_slice::pre]:
-    Source: 'shared/src/buffer.rs', lines 147:4-147:42 -/
+    Source: 'shared/src/buffer.rs', lines 149:4-149:42 -/
 @[reducible]
 def buffer.LakeBuffer.get_slice.pre
   {N : Std.Usize} (self_ : buffer.LakeBuffer N) (start : Std.Usize)
@@ -244,7 +244,7 @@ def buffer.LakeBuffer.get_slice.pre
   buffer.LakeBuffer.invariant self_
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::get_slice::post]:
-    Source: 'shared/src/buffer.rs', lines 148:4-148:33 -/
+    Source: 'shared/src/buffer.rs', lines 150:4-150:33 -/
 @[reducible]
 def buffer.LakeBuffer.get_slice.post
   {N : Std.Usize} (self_ : buffer.LakeBuffer N) (start : Std.Usize)
@@ -263,21 +263,21 @@ def buffer.LakeBuffer.get_slice.spec {N : Std.Usize}
 
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::as_slice::pre]:
-    Source: 'shared/src/buffer.rs', lines 162:4-162:42 -/
+    Source: 'shared/src/buffer.rs', lines 164:4-164:42 -/
 @[reducible]
 def buffer.LakeBuffer.as_slice.pre
   {N : Std.Usize} (self_ : buffer.LakeBuffer N) : RustM Bool := do
   buffer.LakeBuffer.invariant self_
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::as_slice::post]:
-    Source: 'shared/src/buffer.rs', lines 163:4-163:48 -/
+    Source: 'shared/src/buffer.rs', lines 165:4-165:51 -/
 @[reducible]
 def buffer.LakeBuffer.as_slice.post
   {N : Std.Usize} (self_ : buffer.LakeBuffer N) (s : Slice Std.U8) :
   RustM Bool
   := do
   let i ← core.slice.Slice.len s
-  ok (i = self_.len)
+  ok (i = self_.length)
 
 def buffer.LakeBuffer.as_slice.spec {N : Std.Usize}
   (self : buffer.LakeBuffer N) : Prop :=
@@ -288,7 +288,7 @@ def buffer.LakeBuffer.as_slice.spec {N : Std.Usize}
 
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::fill_with_slice::pre]:
-    Source: 'shared/src/buffer.rs', lines 168:4-168:42 -/
+    Source: 'shared/src/buffer.rs', lines 170:4-170:42 -/
 @[reducible]
 def buffer.LakeBuffer.fill_with_slice.pre
   {N : Std.Usize} (self_ : buffer.LakeBuffer N) (slice : Slice Std.U8) :
@@ -297,7 +297,7 @@ def buffer.LakeBuffer.fill_with_slice.pre
   buffer.LakeBuffer.invariant self_
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::fill_with_slice::post]:
-    Source: 'shared/src/buffer.rs', lines 169:4-169:53 -/
+    Source: 'shared/src/buffer.rs', lines 171:4-171:53 -/
 @[reducible]
 def buffer.LakeBuffer.fill_with_slice.post
   {N : Std.Usize} (self_ : buffer.LakeBuffer N) (slice : Slice Std.U8)
@@ -318,7 +318,7 @@ def buffer.LakeBuffer.fill_with_slice.spec {N : Std.Usize}
 
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::extend_from_slice::pre]:
-    Source: 'shared/src/buffer.rs', lines 181:4-181:42 -/
+    Source: 'shared/src/buffer.rs', lines 183:4-183:42 -/
 @[reducible]
 def buffer.LakeBuffer.extend_from_slice.pre
   {N : Std.Usize} (self_ : buffer.LakeBuffer N) (slice : Slice Std.U8) :
@@ -327,7 +327,7 @@ def buffer.LakeBuffer.extend_from_slice.pre
   buffer.LakeBuffer.invariant self_
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::extend_from_slice::post]:
-    Source: 'shared/src/buffer.rs', lines 182:4-182:53 -/
+    Source: 'shared/src/buffer.rs', lines 184:4-184:53 -/
 @[reducible]
 def buffer.LakeBuffer.extend_from_slice.post
   {N : Std.Usize} (self_ : buffer.LakeBuffer N) (slice : Slice Std.U8)
@@ -348,7 +348,7 @@ def buffer.LakeBuffer.extend_from_slice.spec {N : Std.Usize}
 
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::extend_reserve::pre]:
-    Source: 'shared/src/buffer.rs', lines 206:4-206:42 -/
+    Source: 'shared/src/buffer.rs', lines 208:4-208:42 -/
 @[reducible]
 def buffer.LakeBuffer.extend_reserve.pre
   {N : Std.Usize} (self_ : buffer.LakeBuffer N) (length : Std.Usize) :
@@ -357,7 +357,7 @@ def buffer.LakeBuffer.extend_reserve.pre
   buffer.LakeBuffer.invariant self_
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::extend_reserve::post]:
-    Source: 'shared/src/buffer.rs', lines 207:4-207:53 -/
+    Source: 'shared/src/buffer.rs', lines 209:4-209:53 -/
 @[reducible]
 def buffer.LakeBuffer.extend_reserve.post
   {N : Std.Usize} (self_ : buffer.LakeBuffer N) (length : Std.Usize)
@@ -378,7 +378,7 @@ def buffer.LakeBuffer.extend_reserve.spec {N : Std.Usize}
 
 
 /-- [lakers_shared::buffer::{impl core::ops::index::Index<usize, u8> for lakers_shared::buffer::LakeBuffer<N>}::index::pre]:
-    Source: 'shared/src/buffer.rs', lines 231:4-231:61 -/
+    Source: 'shared/src/buffer.rs', lines 233:4-233:64 -/
 @[reducible]
 def buffer.IndexLakeBufferUsizeU8.index.pre
   {N : Std.Usize} (self_ : buffer.LakeBuffer N) (item : Std.Usize) :
@@ -386,11 +386,11 @@ def buffer.IndexLakeBufferUsizeU8.index.pre
   := do
   let b ← buffer.LakeBuffer.invariant self_
   if b
-  then ok (item < self_.len)
+  then ok (item < self_.length)
   else ok false
 
 /-- [lakers_shared::buffer::{impl core::ops::index::Index<usize, u8> for lakers_shared::buffer::LakeBuffer<N>}::index::post]:
-    Source: 'shared/src/buffer.rs', lines 232:4-232:33 -/
+    Source: 'shared/src/buffer.rs', lines 234:4-234:33 -/
 @[reducible]
 def buffer.IndexLakeBufferUsizeU8.index.post
   {N : Std.Usize} (self_ : buffer.LakeBuffer N) (item : Std.Usize) (i : Std.U8)
@@ -409,7 +409,7 @@ def buffer.LakeBuffer.Insts.CoreOpsIndexIndexUsizeU8.index.spec {N : Std.Usize}
 
 
 /-- [lakers_shared::buffer::{impl core::convert::TryFrom<&'_0 [u8], ()> for lakers_shared::buffer::LakeBuffer<N>}::try_from::post]:
-    Source: 'shared/src/buffer.rs', lines 243:4-246:7 -/
+    Source: 'shared/src/buffer.rs', lines 245:4-248:7 -/
 @[reducible]
 def buffer.TryFromLakeBufferShared0SliceU8Tuple.try_from.post
   {N : Std.Usize} (input : Slice Std.U8)
