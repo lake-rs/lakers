@@ -901,7 +901,7 @@ fn encrypt_message_3(
         crypto,
         &k_3,
         &iv_3,
-        &enc_structure.as_slice()[..enc_structure.len()],
+        enc_structure.as_slice(),
         plaintext_3.as_slice(),
     );
 
@@ -931,13 +931,7 @@ fn decrypt_message_3(
     let external_aad = build_external_aad(th_3, psk_fields)?;
     let enc_structure = encode_enc_structure(external_aad.as_slice())?;
 
-    aes_ccm_decrypt(
-        crypto,
-        &k_3,
-        &iv_3,
-        &enc_structure.as_slice()[..enc_structure.len()],
-        ciphertext_3,
-    )
+    aes_ccm_decrypt(crypto, &k_3, &iv_3, enc_structure.as_slice(), ciphertext_3)
 }
 
 fn encrypt_message_4(
@@ -972,7 +966,7 @@ fn encrypt_message_4(
         crypto,
         &k_4,
         &iv_4,
-        &enc_structure.as_slice()[..enc_structure.len()],
+        enc_structure.as_slice(),
         plaintext_4.as_slice(),
     );
 
@@ -1000,13 +994,7 @@ fn decrypt_message_4(
 
     let enc_structure = encode_enc_structure(th_4)?;
 
-    aes_ccm_decrypt(
-        crypto,
-        &k_4,
-        &iv_4,
-        &enc_structure.as_slice()[..enc_structure.len()],
-        ciphertext_4,
-    )
+    aes_ccm_decrypt(crypto, &k_4, &iv_4, enc_structure.as_slice(), ciphertext_4)
 }
 
 // output must hold id_cred.len() + cred.len()
