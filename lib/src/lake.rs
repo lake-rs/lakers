@@ -1586,6 +1586,21 @@ mod tests {
     }
 
     #[test]
+    fn test_parse_suites_i_rejects_invalid_array_header() {
+        for suites_i in [
+            &[0x80][..],
+            &[0x81, 0x02],
+            &[0x98, 0x00],
+            &[0x98, 0x01, 0x02],
+            &[0x98, 0x02, 0x02, 0x02],
+        ] {
+            let res = parse_suites_i(CBORDecoder::new(suites_i));
+            assert_eq!(res.unwrap_err(), LAKEError::ParsingError);
+        }
+        assert!(parse_suites_i(CBORDecoder::new(&[0x82, 0x02, 0x02])).is_ok());
+    }
+
+    #[test]
     fn test_parse_message_1() {
         // first time message_1 parsing
         let res = parse_message_1(&MESSAGE_1_TV_FIRST_TIME);
