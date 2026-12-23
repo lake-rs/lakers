@@ -772,7 +772,7 @@ mod lake_parser {
                 };
                 Ok((suites_i, decoder))
             } else if CBOR_MAJOR_ARRAY == CBORDecoder::type_of(curr)
-                && CBORDecoder::info_of(curr) >= 2
+                && (2..24).contains(&CBORDecoder::info_of(curr))
             {
                 // NOTE: arrays must be at least 2 items long, otherwise the compact encoding (int) must be used
                 let received_suites_i_len = decoder.array()?;
