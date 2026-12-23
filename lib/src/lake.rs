@@ -481,19 +481,15 @@ pub fn i_process_message_4(
     message_4: &BufferMessage4,
 ) -> Result<(Completed, EadItems), LAKEError> {
     let plaintext_4 = decrypt_message_4(crypto, &state.prk_4e3m, &state.th_4, &message_4)?;
-    let decoded_p4_res = decode_plaintext_4(&plaintext_4);
+    let ead_4 = decode_plaintext_4(&plaintext_4)?;
 
-    if let Ok(ead_4) = decoded_p4_res {
-        Ok((
-            Completed {
-                prk_out: state.prk_out,
-                prk_exporter: state.prk_exporter,
-            },
-            ead_4,
-        ))
-    } else {
-        Err(decoded_p4_res.unwrap_err())
-    }
+    Ok((
+        Completed {
+            prk_out: state.prk_out,
+            prk_exporter: state.prk_exporter,
+        },
+        ead_4,
+    ))
 }
 
 pub fn i_complete_without_message_4(state: &WaitM4) -> Result<Completed, LAKEError> {

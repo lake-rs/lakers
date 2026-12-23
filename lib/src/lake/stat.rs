@@ -67,28 +67,18 @@ pub(crate) fn r_parse_message_3_stat(
     crypto: &mut impl Cal,
     message_3: &BufferMessage3,
 ) -> Result<ParsedMessage3, LAKEError> {
-    let plaintext_3 = decrypt_message_3(crypto, &state.prk_3e2m, &state.th_3, message_3, None);
+    let plaintext_3 = decrypt_message_3(crypto, &state.prk_3e2m, &state.th_3, message_3, None)?;
+    let (id_cred_i, mac_3, ead_3) = decode_plaintext_3(&plaintext_3)?;
 
-    if let Ok(plaintext_3) = plaintext_3 {
-        let decoded_p3_res = decode_plaintext_3(&plaintext_3);
-
-        if let Ok((id_cred_i, mac_3, ead_3)) = decoded_p3_res {
-            Ok(ParsedMessage3 {
-                method_specifics: ProcessingM3MethodSpecifics::StatStat {
-                    mac_3,
-                    id_cred_i: id_cred_i.clone(), // needed for compute_mac_3
-                },
-                id_cred: id_cred_i.clone(),
-                plaintext_3, // NOTE: this is needed for th_4, which needs valid_cred_i, which is only available at the 'verify' step
-                ead_3: ead_3.clone(), // NOTE: this clone could be avoided by using a reference or an index to the ead_3 item in plaintext_3
-            })
-        } else {
-            Err(decoded_p3_res.unwrap_err())
-        }
-    } else {
-        // error handling for err = decrypt_message_3(&prk_3e2m, &th_3, message_3);
-        Err(plaintext_3.unwrap_err())
-    }
+    Ok(ParsedMessage3 {
+        method_specifics: ProcessingM3MethodSpecifics::StatStat {
+            mac_3,
+            id_cred_i: id_cred_i.clone(), // needed for compute_mac_3
+        },
+        id_cred: id_cred_i,
+        plaintext_3, // NOTE: this is needed for th_4, which needs valid_cred_i, which is only available at the 'verify' step
+        ead_3,
+    })
 }
 
 pub(crate) fn r_verify_message_3_stat(
