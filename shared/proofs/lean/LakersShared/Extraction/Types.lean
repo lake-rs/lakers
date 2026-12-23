@@ -35,11 +35,11 @@ inductive buffer.LakeBufferError where
 | SliceTooShort : buffer.LakeBufferError
 
 /-- [lakers_shared::buffer::LakeBuffer]
-    Source: 'shared/src/buffer.rs', lines 38:0-43:1
+    Source: 'shared/src/buffer.rs', lines 40:0-45:1
     Visibility: public -/
 structure buffer.LakeBuffer (N : Std.Usize) where
   content : Array Std.U8 N
-  len : Std.Usize
+  length : Std.Usize
 
 /-- [lakers_shared::conn_id::ConnId]
     Source: 'shared/src/conn_id.rs', lines 10:0-10:48

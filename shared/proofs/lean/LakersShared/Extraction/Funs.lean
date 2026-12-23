@@ -97,14 +97,14 @@ impl_def buffer.LakeBufferError.Insts.CoreCmpPartialEqLakeBufferError :
 }
 
 /-- Trait implementation: [lakers_shared::buffer::{impl core::marker::StructuralPartialEq for lakers_shared::buffer::LakeBuffer<N>}]
-    Source: 'shared/src/buffer.rs', lines 36:9-36:18 -/
+    Source: 'shared/src/buffer.rs', lines 38:9-38:18 -/
 @[reducible]
 def buffer.LakeBuffer.Insts.CoreMarkerStructuralPartialEq (N : Std.Usize) :
   core.marker.StructuralPartialEq (buffer.LakeBuffer N) := {
 }
 
 /-- [lakers_shared::buffer::{impl core::cmp::PartialEq<lakers_shared::buffer::LakeBuffer<N>> for lakers_shared::buffer::LakeBuffer<N>}::eq]:
-    Source: 'shared/src/buffer.rs', lines 36:9-36:18
+    Source: 'shared/src/buffer.rs', lines 38:9-38:18
     Visibility: public -/
 def buffer.LakeBuffer.Insts.CoreCmpPartialEqLakeBuffer.eq
   {N : Std.Usize} (self : buffer.LakeBuffer N) (other : buffer.LakeBuffer N) :
@@ -114,11 +114,11 @@ def buffer.LakeBuffer.Insts.CoreCmpPartialEqLakeBuffer.eq
     core.Array.Insts.CoreCmpPartialEqArray.eq core.U8.Insts.CoreCmpPartialEqU8
       self.content other.content
   if b
-  then ok (self.len = other.len)
+  then ok (self.length = other.length)
   else ok false
 
 /-- Trait implementation: [lakers_shared::buffer::{impl core::cmp::PartialEq<lakers_shared::buffer::LakeBuffer<N>> for lakers_shared::buffer::LakeBuffer<N>}]
-    Source: 'shared/src/buffer.rs', lines 36:9-36:18 -/
+    Source: 'shared/src/buffer.rs', lines 38:9-38:18 -/
 @[reducible]
 impl_def buffer.LakeBuffer.Insts.CoreCmpPartialEqLakeBuffer (N : Std.Usize) :
   core.cmp.PartialEq (buffer.LakeBuffer N) (buffer.LakeBuffer N) := {
@@ -128,7 +128,7 @@ impl_def buffer.LakeBuffer.Insts.CoreCmpPartialEqLakeBuffer (N : Std.Usize) :
 }
 
 /-- [lakers_shared::buffer::{impl core::clone::Clone for lakers_shared::buffer::LakeBuffer<N>}::clone]:
-    Source: 'shared/src/buffer.rs', lines 36:27-36:32
+    Source: 'shared/src/buffer.rs', lines 38:27-38:32
     Visibility: public -/
 def buffer.LakeBuffer.Insts.CoreCloneClone.clone
   {N : Std.Usize} (self : buffer.LakeBuffer N) :
@@ -137,11 +137,11 @@ def buffer.LakeBuffer.Insts.CoreCloneClone.clone
   let a ←
     core.Array.Insts.CoreCloneClone.clone core.U8.Insts.CoreCloneClone
       self.content
-  let i ← core.Usize.Insts.CoreCloneClone.clone self.len
-  ok { content := a, len := i }
+  let i ← core.Usize.Insts.CoreCloneClone.clone self.length
+  ok { content := a, length := i }
 
 /-- Trait implementation: [lakers_shared::buffer::{impl core::clone::Clone for lakers_shared::buffer::LakeBuffer<N>}]
-    Source: 'shared/src/buffer.rs', lines 36:27-36:32 -/
+    Source: 'shared/src/buffer.rs', lines 38:27-38:32 -/
 @[reducible]
 impl_def buffer.LakeBuffer.Insts.CoreCloneClone (N : Std.Usize) :
   core.clone.Clone (buffer.LakeBuffer N) := {
@@ -151,15 +151,15 @@ impl_def buffer.LakeBuffer.Insts.CoreCloneClone (N : Std.Usize) :
 }
 
 /-- [lakers_shared::buffer::{impl core::default::Default for lakers_shared::buffer::LakeBuffer<N>}::default]:
-    Source: 'shared/src/buffer.rs', lines 49:4-54:5
+    Source: 'shared/src/buffer.rs', lines 51:4-56:5
     Visibility: public -/
 def buffer.LakeBuffer.Insts.CoreDefaultDefault.default
   (N : Std.Usize) : RustM (buffer.LakeBuffer N) := do
   let a ← core.array.repeat N core.U8.Insts.CoreCloneClone 0#u8
-  ok { content := a, len := 0#usize }
+  ok { content := a, length := 0#usize }
 
 /-- Trait implementation: [lakers_shared::buffer::{impl core::default::Default for lakers_shared::buffer::LakeBuffer<N>}]
-    Source: 'shared/src/buffer.rs', lines 47:0-55:1 -/
+    Source: 'shared/src/buffer.rs', lines 49:0-57:1 -/
 @[reducible]
 def buffer.LakeBuffer.Insts.CoreDefaultDefault (N : Std.Usize) :
   core.default.Default (buffer.LakeBuffer N) := {
@@ -167,35 +167,35 @@ def buffer.LakeBuffer.Insts.CoreDefaultDefault (N : Std.Usize) :
 }
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::invariant]:
-    Source: 'shared/src/buffer.rs', lines 69:4-71:5
+    Source: 'shared/src/buffer.rs', lines 71:4-73:5
     Visibility: public -/
 def buffer.LakeBuffer.invariant
   {N : Std.Usize} (self : buffer.LakeBuffer N) : RustM Bool := do
-  ok (self.len <= N)
+  ok (self.length <= N)
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::new]:
-    Source: 'shared/src/buffer.rs', lines 61:4-66:5
+    Source: 'shared/src/buffer.rs', lines 63:4-68:5
     Visibility: public -/
 def buffer.LakeBuffer.new (N : Std.Usize) : RustM (buffer.LakeBuffer N) := do
   let a ← core.array.repeat N core.U8.Insts.CoreCloneClone 0#u8
-  ok { content := a, len := 0#usize }
+  ok { content := a, length := 0#usize }
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::len]:
-    Source: 'shared/src/buffer.rs', lines 74:4-76:5
+    Source: 'shared/src/buffer.rs', lines 76:4-78:5
     Visibility: public -/
-def buffer.LakeBuffer.impl.len
+def buffer.LakeBuffer.len
   {N : Std.Usize} (self : buffer.LakeBuffer N) : RustM Std.Usize := do
-  ok self.len
+  ok self.length
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::capacity]:
-    Source: 'shared/src/buffer.rs', lines 79:4-81:5
+    Source: 'shared/src/buffer.rs', lines 81:4-83:5
     Visibility: public -/
 def buffer.LakeBuffer.capacity
   {N : Std.Usize} (self : buffer.LakeBuffer N) : RustM Std.Usize := do
   ok N
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::fill_with_slice]:
-    Source: 'shared/src/buffer.rs', lines 170:4-178:5
+    Source: 'shared/src/buffer.rs', lines 172:4-180:5
     Visibility: public -/
 def buffer.LakeBuffer.fill_with_slice
   {N : Std.Usize} (self : buffer.LakeBuffer N) (slice : Slice Std.U8) :
@@ -210,11 +210,11 @@ def buffer.LakeBuffer.fill_with_slice
     let (s1, as_mut_slice_back) ← core.array.Array.as_mut_slice self.content
     let s2 ← buffer.copy_into_longer s1 slice
     let a := as_mut_slice_back s2
-    ok (core.result.Result.Ok (), { content := a, len := i })
+    ok (core.result.Result.Ok (), { content := a, length := i })
   else ok (core.result.Result.Err buffer.LakeBufferError.SliceTooLong, self)
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::new_from_slice]:
-    Source: 'shared/src/buffer.rs', lines 87:4-94:5
+    Source: 'shared/src/buffer.rs', lines 89:4-96:5
     Visibility: public -/
 def buffer.LakeBuffer.new_from_slice
   (N : Std.Usize) (slice : Slice Std.U8) :
@@ -228,7 +228,7 @@ def buffer.LakeBuffer.new_from_slice
   else ok (core.result.Result.Err buffer.LakeBufferError.SliceTooLong)
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::new_from_array]:
-    Source: 'shared/src/buffer.rs', lines 116:4-126:5
+    Source: 'shared/src/buffer.rs', lines 118:4-128:5
     Visibility: public -/
 def buffer.LakeBuffer.new_from_array
   (N : Std.Usize) {AN : Std.Usize} (input : Array Std.U8 AN) :
@@ -242,16 +242,16 @@ def buffer.LakeBuffer.new_from_array
   | core.result.Result.Err _ => fail panic
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::as_slice]:
-    Source: 'shared/src/buffer.rs', lines 164:4-166:5
+    Source: 'shared/src/buffer.rs', lines 166:4-168:5
     Visibility: public -/
 def buffer.LakeBuffer.as_slice
   {N : Std.Usize} (self : buffer.LakeBuffer N) : RustM (Slice Std.U8) := do
   core.Array.Insts.CoreOpsIndexIndex.index (core.Slice.Insts.CoreOpsIndexIndex
     (core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexSliceSlice
-    Std.U8)) self.content { start := 0#usize, «end» := self.len }
+    Std.U8)) self.content { start := 0#usize, «end» := self.length }
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::contains]:
-    Source: 'shared/src/buffer.rs', lines 130:4-132:5
+    Source: 'shared/src/buffer.rs', lines 132:4-134:5
     Visibility: public -/
 def buffer.LakeBuffer.contains
   {N : Std.Usize} (self : buffer.LakeBuffer N) (item : Std.U8) :
@@ -261,7 +261,7 @@ def buffer.LakeBuffer.contains
   core.slice.Slice.contains core.U8.Insts.CoreCmpPartialEqU8 s item
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::push]:
-    Source: 'shared/src/buffer.rs', lines 137:4-145:5
+    Source: 'shared/src/buffer.rs', lines 139:4-147:5
     Visibility: public -/
 def buffer.LakeBuffer.push
   {N : Std.Usize} (self : buffer.LakeBuffer N) (item : Std.U8) :
@@ -270,16 +270,16 @@ def buffer.LakeBuffer.push
   := do
   let s ← core.array.Array.as_slice self.content
   let i ← core.slice.Slice.len s
-  if self.len < i
+  if self.length < i
   then
-    let a ← Array.update self.content self.len item
-    let i1 ← self.len + 1#usize
-    ok (core.result.Result.Ok (), { content := a, len := i1 })
+    let a ← Array.update self.content self.length item
+    let i1 ← self.length + 1#usize
+    ok (core.result.Result.Ok (), { content := a, length := i1 })
   else
     ok (core.result.Result.Err buffer.LakeBufferError.BufferAlreadyFull, self)
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::get_slice]:
-    Source: 'shared/src/buffer.rs', lines 149:4-159:5
+    Source: 'shared/src/buffer.rs', lines 151:4-161:5
     Visibility: public -/
 def buffer.LakeBuffer.get_slice
   {N : Std.Usize} (self : buffer.LakeBuffer N) (start : Std.Usize)
@@ -294,7 +294,7 @@ def buffer.LakeBuffer.get_slice
     then ok core.option.Option.None
     else
       let «end» ← start + len
-      if «end» > self.len
+      if «end» > self.length
       then ok core.option.Option.None
       else
         let s ←
@@ -305,7 +305,7 @@ def buffer.LakeBuffer.get_slice
         ok (core.option.Option.Some s)
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::extend_from_slice]:
-    Source: 'shared/src/buffer.rs', lines 183:4-195:5
+    Source: 'shared/src/buffer.rs', lines 185:4-197:5
     Visibility: public -/
 def buffer.LakeBuffer.extend_from_slice
   {N : Std.Usize} (self : buffer.LakeBuffer N) (slice : Slice Std.U8) :
@@ -313,14 +313,14 @@ def buffer.LakeBuffer.extend_from_slice
     N))
   := do
   let i ← core.num.Usize.MAX / 2#usize
-  if self.len >= i
+  if self.length >= i
   then ok (core.result.Result.Err buffer.LakeBufferError.SliceTooLong, self)
   else
     let i1 ← core.slice.Slice.len slice
     if i1 >= i
     then ok (core.result.Result.Err buffer.LakeBufferError.SliceTooLong, self)
     else
-      let i2 ← buffer.LakeBuffer.impl.len self
+      let i2 ← buffer.LakeBuffer.len self
       let «end» ← i2 + i1
       let s ← core.array.Array.as_slice self.content
       let i3 ← core.slice.Slice.len s
@@ -330,18 +330,18 @@ def buffer.LakeBuffer.extend_from_slice
           core.Array.Insts.CoreOpsIndexIndexMut.index_mut
             (core.Slice.Insts.CoreOpsIndexIndexMut
             (core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexSliceSlice
-            Std.U8)) self.content { start := self.len, «end» }
+            Std.U8)) self.content { start := self.length, «end» }
         let s2 ←
           core.slice.Slice.copy_from_slice core.U8.Insts.CoreMarkerCopy s1
             slice
-        let i4 ← self.len + i1
+        let i4 ← self.length + i1
         let a := index_mut_back s2
-        ok (core.result.Result.Ok (), { content := a, len := i4 })
+        ok (core.result.Result.Ok (), { content := a, length := i4 })
       else
         ok (core.result.Result.Err buffer.LakeBufferError.SliceTooLong, self)
 
 /-- [lakers_shared::buffer::{lakers_shared::buffer::LakeBuffer<N>}::extend_reserve]:
-    Source: 'shared/src/buffer.rs', lines 208:4-223:5
+    Source: 'shared/src/buffer.rs', lines 210:4-225:5
     Visibility: public -/
 def buffer.LakeBuffer.extend_reserve
   {N : Std.Usize} (self : buffer.LakeBuffer N) (length : Std.Usize) :
@@ -349,23 +349,23 @@ def buffer.LakeBuffer.extend_reserve
     buffer.LakeBufferError) × (buffer.LakeBuffer N))
   := do
   let i ← core.num.Usize.MAX / 2#usize
-  if self.len >= i
+  if self.length >= i
   then ok (core.result.Result.Err buffer.LakeBufferError.SliceTooLong, self)
   else
     if length >= i
     then ok (core.result.Result.Err buffer.LakeBufferError.SliceTooLong, self)
     else
-      let «end» ← self.len + length
+      let «end» ← self.length + length
       if «end» <= N
       then
-        ok (core.result.Result.Ok { start := self.len, «end» },
-          { self with len := «end» })
+        ok (core.result.Result.Ok { start := self.length, «end» },
+          { self with length := «end» })
       else
         ok (core.result.Result.Err buffer.LakeBufferError.BufferAlreadyFull,
           self)
 
 /-- [lakers_shared::buffer::{impl core::ops::index::Index<usize, u8> for lakers_shared::buffer::LakeBuffer<N>}::index]:
-    Source: 'shared/src/buffer.rs', lines 233:4-235:5
+    Source: 'shared/src/buffer.rs', lines 235:4-237:5
     Visibility: public -/
 def buffer.LakeBuffer.Insts.CoreOpsIndexIndexUsizeU8.index
   {N : Std.Usize} (self : buffer.LakeBuffer N) (item : Std.Usize) :
@@ -375,7 +375,7 @@ def buffer.LakeBuffer.Insts.CoreOpsIndexIndexUsizeU8.index
   Slice.index_usize s item
 
 /-- Trait implementation: [lakers_shared::buffer::{impl core::ops::index::Index<usize, u8> for lakers_shared::buffer::LakeBuffer<N>}]
-    Source: 'shared/src/buffer.rs', lines 228:0-236:1 -/
+    Source: 'shared/src/buffer.rs', lines 230:0-238:1 -/
 @[reducible]
 def buffer.LakeBuffer.Insts.CoreOpsIndexIndexUsizeU8 (N : Std.Usize) :
   core.ops.index.Index (buffer.LakeBuffer N) Std.Usize Std.U8 := {
@@ -383,7 +383,7 @@ def buffer.LakeBuffer.Insts.CoreOpsIndexIndexUsizeU8 (N : Std.Usize) :
 }
 
 /-- [lakers_shared::buffer::{impl core::convert::TryFrom<&'_0 [u8], ()> for lakers_shared::buffer::LakeBuffer<N>}::try_from]:
-    Source: 'shared/src/buffer.rs', lines 247:4-259:5
+    Source: 'shared/src/buffer.rs', lines 249:4-261:5
     Visibility: public -/
 def buffer.LakeBuffer.Insts.CoreConvertTryFromShared0SliceU8Tuple.try_from
   (N : Std.Usize) (input : Slice Std.U8) :
@@ -403,11 +403,11 @@ def buffer.LakeBuffer.Insts.CoreConvertTryFromShared0SliceU8Tuple.try_from
     let s2 ←
       core.slice.Slice.copy_from_slice core.U8.Insts.CoreMarkerCopy s1 input
     let buffer2 := index_mut_back s2
-    ok (core.result.Result.Ok { content := buffer2, len := i })
+    ok (core.result.Result.Ok { content := buffer2, length := i })
   else ok (core.result.Result.Err ())
 
 /-- Trait implementation: [lakers_shared::buffer::{impl core::convert::TryFrom<&'_0 [u8], ()> for lakers_shared::buffer::LakeBuffer<N>}]
-    Source: 'shared/src/buffer.rs', lines 240:0-260:1 -/
+    Source: 'shared/src/buffer.rs', lines 242:0-262:1 -/
 @[reducible]
 def buffer.LakeBuffer.Insts.CoreConvertTryFromShared0SliceU8Tuple (N :
   Std.Usize) : core.convert.TryFrom (buffer.LakeBuffer N) (Slice Std.U8) Unit

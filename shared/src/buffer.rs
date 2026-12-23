@@ -32,6 +32,8 @@ pub enum LakeBufferError {
 ///
 /// Trying to have an API as similar as possible to `heapless::Vec`,
 /// so that in the future it can be hot-swappable by the application.
+///
+/// cbindgen:field-names=[content, len]
 // NOTE: how would this const generic thing work across the C and Python bindings?
 #[derive(PartialEq, Debug, Clone)]
 #[repr(C)]
@@ -39,7 +41,7 @@ pub struct LakeBuffer<const N: usize> {
     #[deprecated]
     pub content: [u8; N],
     #[deprecated(note = "use .len()")]
-    len: usize,
+    length: usize,
 }
 
 #[allow(deprecated)]
@@ -49,7 +51,7 @@ impl<const N: usize> Default for LakeBuffer<N> {
     fn default() -> Self {
         LakeBuffer {
             content: [0; N],
-            len: 0,
+            length: 0,
         }
     }
 }
@@ -61,18 +63,18 @@ impl<const N: usize> LakeBuffer<N> {
     pub const fn new() -> Self {
         LakeBuffer {
             content: [0u8; N],
-            len: 0,
+            length: 0,
         }
     }
 
     #[hax_lib::ensures(|_| true)]
     pub const fn invariant(&self) -> bool {
-        self.len <= N
+        self.length <= N
     }
 
     #[hax_lib::ensures(|_| true)]
     pub const fn len(&self) -> usize {
-        self.len
+        self.length
     }
 
     #[hax_lib::ensures(|_| true)]
@@ -135,9 +137,9 @@ impl<const N: usize> LakeBuffer<N> {
     #[hax_lib::requires(self.invariant())]
     #[hax_lib::ensures(|_| future(self).invariant())]
     pub fn push(&mut self, item: u8) -> Result<(), LakeBufferError> {
-        if self.len < self.content.len() {
-            self.content[self.len] = item;
-            self.len += 1;
+        if self.length < self.content.len() {
+            self.content[self.length] = item;
+            self.length += 1;
             Ok(())
         } else {
             Err(LakeBufferError::BufferAlreadyFull)
@@ -151,7 +153,7 @@ impl<const N: usize> LakeBuffer<N> {
             return None;
         }
         let end = start + len;
-        if end > self.len {
+        if end > self.length {
             None
         } else {
             Some(&self.content[start..end])
@@ -160,9 +162,9 @@ impl<const N: usize> LakeBuffer<N> {
 
     #[inline]
     #[hax_lib::requires(self.invariant())]
-    #[hax_lib::ensures(|s| s.len() == self.len)]
+    #[hax_lib::ensures(|s| s.len() == self.length)]
     pub fn as_slice(&self) -> &[u8] {
-        &self.content[0..self.len]
+        &self.content[0..self.length]
     }
 
     #[hax_lib::requires(self.invariant())]
@@ -170,7 +172,7 @@ impl<const N: usize> LakeBuffer<N> {
     pub const fn fill_with_slice(&mut self, slice: &[u8]) -> Result<(), LakeBufferError> {
         if slice.len() <= self.content.len() {
             copy_into_longer(&mut self.content, slice);
-            self.len = slice.len();
+            self.length = slice.len();
             Ok(())
         } else {
             Err(LakeBufferError::SliceTooLong)
@@ -181,13 +183,13 @@ impl<const N: usize> LakeBuffer<N> {
     #[hax_lib::requires(self.invariant())]
     #[hax_lib::ensures(|_| future(self).invariant())]
     pub fn extend_from_slice(&mut self, slice: &[u8]) -> Result<(), LakeBufferError> {
-        if self.len >= usize::MAX / 2 || slice.len() >= usize::MAX / 2 {
+        if self.length >= usize::MAX / 2 || slice.len() >= usize::MAX / 2 {
             return Err(LakeBufferError::SliceTooLong);
         }
         let end = self.len() + slice.len();
         if end <= self.content.len() {
-            self.content[self.len..end].copy_from_slice(slice);
-            self.len += slice.len();
+            self.content[self.length..end].copy_from_slice(slice);
+            self.length += slice.len();
             Ok(())
         } else {
             Err(LakeBufferError::SliceTooLong)
@@ -209,13 +211,13 @@ impl<const N: usize> LakeBuffer<N> {
         &mut self,
         length: usize,
     ) -> Result<core::ops::Range<usize>, LakeBufferError> {
-        if self.len >= usize::MAX / 2 || length >= usize::MAX / 2 {
+        if self.length >= usize::MAX / 2 || length >= usize::MAX / 2 {
             return Err(LakeBufferError::SliceTooLong);
         }
-        let start = self.len;
+        let start = self.length;
         let end = start + length;
         if end <= N {
-            self.len = end;
+            self.length = end;
             Ok(start..end)
         } else {
             Err(LakeBufferError::BufferAlreadyFull)
@@ -228,7 +230,7 @@ impl<const N: usize> LakeBuffer<N> {
 impl<const N: usize> Index<usize> for LakeBuffer<N> {
     type Output = u8;
     #[track_caller]
-    #[hax_lib::requires(self.invariant() && item < self.len)]
+    #[hax_lib::requires(self.invariant() && item < self.length)]
     #[hax_lib::ensures(|_| true)]
     fn index(&self, item: usize) -> &Self::Output {
         &self.as_slice()[item]
@@ -251,7 +253,7 @@ impl<const N: usize> TryFrom<&[u8]> for LakeBuffer<N> {
 
             Ok(LakeBuffer {
                 content: buffer,
-                len: input.len(),
+                length: input.len(),
             })
         } else {
             Err(())
@@ -265,18 +267,18 @@ mod test {
     #[test]
     fn test_lake_buffer() {
         let mut buffer = crate::LakeBuffer::<5>::new();
-        assert_eq!(buffer.len, 0);
+        assert_eq!(buffer.length, 0);
         assert_eq!(buffer.content, [0; 5]);
 
         buffer.push(1).unwrap();
-        assert_eq!(buffer.len, 1);
+        assert_eq!(buffer.length, 1);
         assert_eq!(buffer.content, [1, 0, 0, 0, 0]);
     }
 
     #[test]
     fn test_new_from_slice() {
         let buffer = crate::LakeBuffer::<5>::new_from_slice(&[1, 2, 3]).unwrap();
-        assert_eq!(buffer.len, 3);
+        assert_eq!(buffer.length, 3);
         assert_eq!(buffer.content, [1, 2, 3, 0, 0]);
     }
 }

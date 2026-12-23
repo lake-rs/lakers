@@ -155,10 +155,10 @@ theorem buffer.LakeBuffer.invariant.spec.proof {N : Std.Usize}
   unfold buffer.LakeBuffer.invariant.spec buffer.LakeBuffer.invariant
   hax_mvcgen
 
-theorem buffer.LakeBuffer.impl.len.spec.proof {N : Std.Usize}
-  (self : buffer.LakeBuffer N) : buffer.LakeBuffer.impl.len.spec self
+theorem buffer.LakeBuffer.len.spec.proof {N : Std.Usize}
+  (self : buffer.LakeBuffer N) : buffer.LakeBuffer.len.spec self
   := by
-  unfold buffer.LakeBuffer.impl.len.spec buffer.LakeBuffer.impl.len
+  unfold buffer.LakeBuffer.len.spec buffer.LakeBuffer.len
   hax_mvcgen
 
 theorem buffer.LakeBuffer.capacity.spec.proof {N : Std.Usize}
@@ -178,7 +178,7 @@ theorem buffer.LakeBuffer.as_slice.spec.proof {N : Std.Usize}
 
 @[spec]
 theorem buffer.LakeBuffer.as_slice.triple {N : Std.Usize}
-  (self : buffer.LakeBuffer N) (h : self.len.val ≤ N.val) :
+  (self : buffer.LakeBuffer N) (h : self.length.val ≤ N.val) :
   ⦃ ⌜ True ⌝ ⦄ buffer.LakeBuffer.as_slice self
   ⦃ ⇓ res => ⌜ (buffer.LakeBuffer.as_slice.post self res).holds ⌝ ⦄
   := by
@@ -252,7 +252,7 @@ theorem buffer.LakeBuffer.extend_from_slice.spec.proof {N : Std.Usize}
   buffer.LakeBuffer.extend_from_slice.spec self slice
   := by
   unfold buffer.LakeBuffer.extend_from_slice.spec buffer.LakeBuffer.extend_from_slice
-  hax_mvcgen [buffer.LakeBuffer.invariant, core.slice.Slice.len, buffer.LakeBuffer.impl.len,
+  hax_mvcgen [buffer.LakeBuffer.invariant, core.slice.Slice.len, buffer.LakeBuffer.len,
     core.Array.Insts.CoreOpsIndexIndexMut.index_mut, core.Slice.Insts.CoreOpsIndexIndexMut.index_mut,
     core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexSliceSlice.get_unchecked_mut,
     core.array.Array.as_mut_slice]
